@@ -17,7 +17,7 @@ def load_model(dataset, checkpoint):
     from torch import nn
 
     from cifar10.baseline_cifar10 import CIFAR10CNN
-    from cifar10.prune_tuned import load_artifact
+    from cifar10.channel_pruning import load_artifact
     from mnist.baseline_mnist import CNN
 
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)

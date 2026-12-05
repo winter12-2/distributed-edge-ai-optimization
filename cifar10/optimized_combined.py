@@ -11,7 +11,7 @@ import torch.nn.utils.prune as prune
 import torchvision
 
 from baseline_cifar10 import CIFAR10_WIDTHS, cifar10_transform, tuned_split_indices
-from prune_tuned import compact_uniform
+from channel_pruning import compact_uniform
 from tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
 
 DEVICE = torch.device("cpu")

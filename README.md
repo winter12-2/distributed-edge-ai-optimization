@@ -184,7 +184,7 @@ quantization of the classifier.
 
 Reports are written under `cifar10/results/pruning/` and model files under
 `cifar10/models/pruning/`. Pruned checkpoints contain channel widths and
-a state dict, and can be restored with `load_artifact(path)`. The optional
+a state dict. Restore them with `cifar10.channel_pruning.load_artifact(path)`. The optional
 `--unstructured` experiment exports dense and CSR-encoded checkpoints.
 CSR in this experiment saves storage and restores dense tensors for inference.
 Add `--unstructured-only` to run that comparison with the dense control.

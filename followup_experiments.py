@@ -75,7 +75,7 @@ def compression_trial(dataset, seed, checkpoint, accuracy):
     from torchvision.datasets import CIFAR10
 
     from cifar10 import baseline_cifar10 as cifar
-    from cifar10.prune_tuned import compact_uniform
+    from cifar10.channel_pruning import compact_uniform
     from cifar10.tuned_experiment import load_tuned_model
     from mnist.baseline_mnist import CNN, mnist_dataset
 

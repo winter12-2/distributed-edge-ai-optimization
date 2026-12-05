@@ -1,18 +1,32 @@
 import os
+import sys
 from pathlib import Path
 
-os.chdir(Path(__file__).resolve().parent)
+SCRIPT_DIR = Path(__file__).resolve().parent
+if not __package__:
+    sys.path.insert(0, str(SCRIPT_DIR.parent))
+os.chdir(SCRIPT_DIR)
 import copy
 import json
 import torch
 import torchvision
 import torchvision.transforms as transforms
 
-from torch import nn, optim
 from torch.utils.data import DataLoader, random_split
 
 import pandas as pd
 import matplotlib.pyplot as plt
+
+from federated_communication import (
+    average_quantized_weights,
+    communication_cost_mb,
+    effective_bytes_per_param,
+    evaluate,
+    model_parameter_count,
+    prune_and_quantize_weights,
+    sparsity_of_state_dict,
+    train_local,
+)
 
 from baseline_mnist import CNN
 
@@ -49,23 +63,6 @@ client_loaders = [
     DataLoader(ds, batch_size=BATCH_SIZE, shuffle=True)
     for ds in client_datasets
 ]
-
-
-def train_local(model, loader):
-    model.train()
-    criterion = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
-
-    for epoch in range(LOCAL_EPOCHS):
-        for images, labels in loader:
-            images = images.to(device)
-            labels = labels.to(device)
-            optimizer.zero_grad()
-            loss = criterion(model(images), labels)
-            loss.backward()
-            optimizer.step()
-
-    return model.state_dict()
 
 
 def average_weights(local_weights):
@@ -114,58 +111,6 @@ def prune_state_dict(state_dict, amount=PRUNING_AMOUNT):
     return pruned
 
 
-def prune_and_quantize_weights(state_dict, amount=PRUNING_AMOUNT):
-    """Prune first, then quantize — combined compression for transmission."""
-    pruned = prune_state_dict(state_dict, amount=amount)
-    return quantize_weights(pruned)
-
-
-def average_quantized_weights(quantized_list):
-    float_weights = [dequantize_weights(q) for q in quantized_list]
-    return average_weights(float_weights)
-
-
-def sparsity_of_state_dict(state_dict):
-    """Returns fraction of weight values that are zero."""
-    total  = 0
-    zeroed = 0
-    for key, tensor in state_dict.items():
-        if "weight" in key:
-            total  += tensor.numel()
-            zeroed += (tensor == 0).sum().item()
-    return zeroed / total if total > 0 else 0.0
-
-def evaluate(model):
-    model.eval()
-    correct = 0
-    total   = 0
-    with torch.no_grad():
-        for images, labels in test_loader:
-            images = images.to(device)
-            labels = labels.to(device)
-            _, predicted = torch.max(model(images), 1)
-            total   += labels.size(0)
-            correct += (predicted == labels).sum().item()
-    return 100 * correct / total
-
-
-def model_parameter_count(model):
-    return sum(p.numel() for p in model.parameters())
-
-
-def communication_cost_mb(parameter_count, clients, bytes_per_param):
-    """Upload + download per round in MB."""
-    return (2 * parameter_count * clients * bytes_per_param) / (1024 * 1024)
-
-
-def effective_bytes_per_param(sparsity, bytes_per_param):
-    """
-    Effective bytes accounting for sparsity (assumes sparse encoding
-    saves storage for zero weights — conservative 1-bit mask overhead ignored).
-    """
-    return bytes_per_param * (1.0 - sparsity)
-
-
 def rounds_to_target(accuracy_log, target_pct):
     for rnd, acc in enumerate(accuracy_log, start=1):
         if acc >= target_pct:
@@ -209,19 +154,26 @@ def run_fedavg(global_model, mode="float32"):
         local_weights = []
         for client_id in range(NUM_CLIENTS):
             local_model = copy.deepcopy(model)
-            weights     = train_local(local_model, client_loaders[client_id])
+            weights = train_local(
+                local_model, client_loaders[client_id],
+                device=device, epochs=LOCAL_EPOCHS, learning_rate=LEARNING_RATE,
+            )
 
             if mode == "float32":
                 local_weights.append(weights)
             elif mode == "int8":
                 local_weights.append(quantize_weights(weights))
             elif mode == "combined":
-                local_weights.append(prune_and_quantize_weights(weights))
+                local_weights.append(prune_and_quantize_weights(
+                    weights, amount=PRUNING_AMOUNT, prune=prune_state_dict, quantize=quantize_weights,
+                ))
 
         if mode == "float32":
             averaged = average_weights(local_weights)
         else:
-            averaged = average_quantized_weights(local_weights)
+            averaged = average_quantized_weights(
+                local_weights, dequantize=dequantize_weights, average=average_weights,
+            )
 
         model.load_state_dict(averaged)
 
@@ -236,7 +188,7 @@ def run_fedavg(global_model, mode="float32"):
         cost_this_round  = communication_cost_mb(parameter_count, NUM_CLIENTS, eff_bpp)
         cumulative_cost += cost_this_round
 
-        accuracy = evaluate(model)
+        accuracy = evaluate(model, test_loader, device=device)
         accuracy_log.append(accuracy)
 
         print(f"  Accuracy:           {accuracy:.2f}%")
