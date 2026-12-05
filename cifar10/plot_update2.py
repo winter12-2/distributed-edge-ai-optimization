@@ -22,13 +22,13 @@ PREFIX = "update3_" if UPDATE3 else ""
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 INK, MUTED, GRID = "#1f1f1d", "#6b6a63", "#e1e0d9"
 
-plt.rcParams.update({
+PLOT_STYLE = {
     "font.size": 10, "axes.edgecolor": "#c3c2b7", "axes.labelcolor": INK,
     "xtick.color": MUTED, "ytick.color": MUTED, "axes.titleweight": "bold",
     "axes.titlesize": 11, "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
     "legend.frameon": False,
-})
+}
 
 
 def save(fig, name):
@@ -134,6 +134,7 @@ def plot_federated():
 
 
 if __name__ == "__main__":
+    plt.rcParams.update(PLOT_STYLE)
     if not UPDATE3:
         plot_training_history()
     plot_federated()

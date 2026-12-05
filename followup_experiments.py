@@ -162,7 +162,7 @@ def federated_pilot(seed, rounds, output):
     _, reference = baseline("cifar10", seed, output / "centralised", full_training_set=True)
     run_script(
         "cifar10/federated_update3.py", "--from-scratch", "--seed", seed, "--rounds", rounds,
-        "--data-fraction", 1, "--output-dir", output, "--only",
+        "--data-fraction", 1, "--lr", 0.03, "--output-dir", output, "--only",
         "u3_iid_ideal", "u3_noniid_hetero_fedavg", "u3_noniid_hetero_selection",
     )
     comparison = pd.read_csv(output / "federated_update3_summary.csv")

@@ -326,7 +326,7 @@ def parse_args():
     p.add_argument("--rounds", type=int, default=20)
     p.add_argument("--local-epochs", type=int, default=1)
     p.add_argument("--batch-size", type=int, default=32)
-    p.add_argument("--lr", type=float, default=0.003, help="small because we fine-tune the tuned 88% model")
+    p.add_argument("--lr", type=float, default=0.003, help="Local SGD learning rate (default: %(default)s).")
     p.add_argument("--ram-policy", choices=["adapt", "drop"], default="adapt")
     p.add_argument("--deadline-factor", type=float, default=4.0,
                    help="hetero only: drop clients slower than factor x fastest (0 = no deadline)")
