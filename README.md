@@ -95,6 +95,47 @@ Open MNIST notebooks with `mnist/notebooks/` as the notebook working directory.
 `federated_noniid.py` additionally requires `psutil` and `matplotlib`
 (`pip install psutil matplotlib`).
 
+## Multi-seed, federated, and inference RAM follow-ups
+
+Run these commands in PowerShell from the repository root. Run them in order
+so that CPU training does not compete with the inference RAM benchmark.
+
+```powershell
+# 1. Compare the baseline, classifier INT8, and 30% structured pruning per dataset.
+.\venv\Scripts\python.exe followup_experiments.py seeds --seeds 42 43 44
+
+# 2. Train a centralised reference and run three federated comparisons.
+.\venv\Scripts\python.exe followup_experiments.py federated --rounds 30
+
+# 3. Profile saved baseline and compressed checkpoints in isolated CPU processes.
+.\venv\Scripts\python.exe measure_inference_ram.py
+```
+
+The seed sweep writes each checkpoint under `results/followup/seeds/`, along
+with per-seed test accuracies, means, and sample standard deviations. It
+reuses the existing tuned CIFAR-10 baseline when its saved metadata matches
+the seed and recipe. MNIST needs a fresh seed-42 run because the old MNIST
+baseline has no recorded seed. Each pruning run fine-tunes for two epochs.
+MNIST uses channel masks and CIFAR-10 physically removes channels.
+
+The federated pilot uses all 50,000 training images and starts the improved
+CNN from the same seed as its separately trained centralised reference.
+The three runs compare IID FedAvg, non-IID FedAvg with heterogeneous clients,
+and the same non-IID setup with hardware-aware selection. See
+`results/followup/federated_s42_r30/centralised_comparison.csv` and
+`accuracy_by_round.png` for test accuracy and the gap to the reference.
+
+The RAM report is `results/followup/inference_ram.json`. CPU inference uses
+batch size one, one PyTorch thread, and 500 forwards on a fixed input of the
+appropriate image shape. The report records process resident RAM before
+inference and peak observed resident RAM during inference. The sampled
+peak can miss brief allocations between samples. To profile the new
+checkpoints for a particular seed, use:
+
+```powershell
+.\venv\Scripts\python.exe measure_inference_ram.py --dataset cifar10 --models-dir results/followup/seeds/cifar10/seed_43/models --output results/followup/ram_cifar10_seed43.json
+```
+
 ## Original CIFAR-10 Baseline
 
 The CIFAR-10 experiment preserves the MNIST baseline procedure: convolution

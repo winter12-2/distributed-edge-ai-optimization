@@ -48,8 +48,10 @@ PRESETS = [
 ]
 
 
-def build_model(name, checkpoint=None):
+def build_model(name, checkpoint=None, *, from_scratch=False):
     if name == "improved":
+        if from_scratch:
+            return base.CIFAR10CNN().to(memory_format=torch.channels_last)
         return load_tuned_model(Path(checkpoint) if checkpoint else TUNED_CHECKPOINT)
     return base.CNN()
 
@@ -104,7 +106,7 @@ def run_experiment(cfg, args, train_set, test_loader, labels):
             p["threads"] = min(p["threads"], max_threads)
             profiles.append(p)
 
-    global_model = build_model(args.model, args.checkpoint)
+    global_model = build_model(args.model, args.checkpoint, from_scratch=args.from_scratch)
     _, initial_accuracy = evaluate(global_model, test_loader)
     print(f"  Initial model accuracy: {initial_accuracy:.4f}")
     param_bytes = sum(p.numel() * 4 for p in global_model.parameters())
@@ -232,7 +234,9 @@ def run_experiment(cfg, args, train_set, test_loader, labels):
 def parse_args():
     p = argparse.ArgumentParser(description="Update 3: FedProx and hardware-aware client selection")
     p.add_argument("--model", choices=["improved", "original"], default="improved")
-    p.add_argument("--checkpoint", help="Override the tuned checkpoint for the improved model.")
+    start = p.add_mutually_exclusive_group()
+    start.add_argument("--checkpoint", help="Override the tuned checkpoint for the improved model.")
+    start.add_argument("--from-scratch", action="store_true", help="Initialise the CNN from the run seed.")
     p.add_argument("--output-dir", help="Directory for this run's metrics.")
     p.add_argument("--only", nargs="+", help="run only these experiment tags")
     p.add_argument("--alpha", type=float, default=0.5)
@@ -258,7 +262,7 @@ def parse_args():
 def main():
     global RESULTS_DIR
     args = parse_args()
-    if args.model == "improved" and args.checkpoint is None:
+    if args.model == "improved" and not args.from_scratch and args.checkpoint is None:
         args.checkpoint = str(TUNED_CHECKPOINT)
     RESULTS_DIR = Path(args.output_dir).resolve() if args.output_dir else ROOT / "results"
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
