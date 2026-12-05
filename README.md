@@ -28,6 +28,7 @@ cifar10/
     models/
     results/
 run_everything.py
+report_results.py
 requirements.txt
 ```
 
@@ -69,8 +70,8 @@ From the repository root using the existing Windows environment:
 # Retrain the tuned baseline before running the CIFAR-10 pipeline
 .\venv\Scripts\python.exe cifar10\run_everything.py --train-baseline
 
-# Regenerate CIFAR-10 analysis graphs from saved results
-.\venv\Scripts\python.exe cifar10\analyze_results.py
+# Regenerate CIFAR-10 dataset analysis graphs from saved results
+.\venv\Scripts\python.exe report_results.py dataset cifar10
 
 # CIFAR-10 non-IID and heterogeneous-client federated experiments (Update 2)
 .\venv\Scripts\python.exe cifar10\run_federated.py partitions --preset all --data-fraction 0.1 --rounds 10
@@ -78,8 +79,8 @@ From the repository root using the existing Windows environment:
 # Quick check that the federated experiments run (a few minutes)
 .\venv\Scripts\python.exe cifar10\run_federated.py partitions --preset all --quick
 
-# Graphs for the non-IID and heterogeneous experiments
-.\venv\Scripts\python.exe cifar10\plot_update2.py
+# Graphs for both CIFAR-10 federated suites
+.\venv\Scripts\python.exe report_results.py federated
 
 # Compare FedProx and hardware-aware client selection
 .\venv\Scripts\python.exe cifar10\run_federated.py client-selection --only fedprox hardware_selection fedprox_hardware_selection
@@ -96,6 +97,8 @@ Both dataset compression scripts accept `quantize`, `prune`, and
 `non_iid_fedavg` and `non_iid_heterogeneous_int8` through `--preset`.
 
 Open MNIST notebooks with `mnist/notebooks/` as the notebook working directory.
+The results notebooks use the same plot functions as `report_results.py`.
+Use `report_results.py dataset mnist` for a report from saved MNIST outputs.
 
 ## Multi-seed, federated, and inference RAM follow-ups
 
@@ -143,7 +146,7 @@ After the three runs finish, regenerate the seed accuracy, inference RAM,
 and federated client outcome figures from the saved reports:
 
 ```powershell
-.\venv\Scripts\python.exe plot_followup.py
+.\venv\Scripts\python.exe report_results.py benchmarks
 ```
 
 The figures are saved alongside the reports in `results/followup/` by default.
@@ -273,7 +276,7 @@ memory per client, and upload/download traffic.
 - `federated_<experiment>_label_counts.csv` - class distribution per client
 
 These files are ignored by Git. Regenerate them by running the script.
-`cifar10/plot_update2.py` saves accuracy-per-round, summary, and
+`report_results.py federated` saves accuracy-per-round, summary, and
 label-distribution graphs to `cifar10/plots_analysis/`.
 
 **Limitations.** Client compute and network times are simulated: real local

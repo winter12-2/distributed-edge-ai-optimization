@@ -18,9 +18,7 @@ EXPERIMENTS = [
     ["federated_simulation.py"],
     ["run_federated.py", "partitions", "--preset", "all", "--data-fraction", "0.1", "--rounds", "10"],
     ["run_federated.py", "client-selection"],
-    ["analyze_results.py"],
-    ["plot_update2.py"],
-    ["plot_update2.py", "--update3"],
+    ["../report_results.py", "dataset", "cifar10", "--federated"],
 ]
 
 
