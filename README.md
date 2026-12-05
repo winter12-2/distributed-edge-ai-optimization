@@ -35,9 +35,10 @@ run_everything.py
 requirements.txt
 ```
 
-Existing MNIST artifacts are preserved in `mnist/`. The root runner runs the
-five MNIST scripts in their original order. Generated data, models, and results
-directories are ignored by Git unless files were already tracked.
+The root runner runs the five MNIST scripts in their original order. Git
+tracks published dataset figures in `plots_analysis/` and the metric JSONs
+explicitly listed in `.gitignore`. Generated data, checkpoints, federated
+results, and follow-up figures under `results/followup/` are ignored.
 
 ## Run
 
@@ -227,10 +228,9 @@ FP32 and dynamic-range evaluation.
 ## CIFAR-10 Non-IID Data and Heterogeneous Clients
 
 `cifar10/federated_noniid.py` extends the federated simulation toward realistic
-edge conditions. It uses the tuned model, data folder, and normalization from
-`baseline_cifar10.py`, so the model is identical to the baseline. Training uses
-FedAvg with SGD (learning rate 0.03, momentum 0.9), one local epoch, and batch
-size 32, starting from a new random model.
+edge conditions. It loads the tuned CIFAR-10 checkpoint and uses the data folder
+and normalization from `baseline_cifar10.py`. FedAvg uses local SGD with a
+default learning rate of 0.003, momentum 0.9, one local epoch, and batch size 32.
 
 **Data distribution.** Client data is split either IID (random) or non-IID with
 a Dirichlet label split: alpha 0.5 is moderately skewed and alpha 0.1 is highly
@@ -242,14 +242,12 @@ network bandwidth, and probability of going offline in a round:
 
 | Tier | RAM budget | CPU threads | Speed factor | Bandwidth | Offline chance |
 |---|---|---|---|---|---|
-| high | 64 MB | 4 | 1.00 | 50 Mbps | 2% |
-| mid | 8 MB | 2 | 0.60 | 10 Mbps | 5% |
-| low | 4 MB | 1 | 0.35 | 1 Mbps | 10% |
-| tiny | 1 MB | 1 | 0.20 | 0.25 Mbps | 15% |
+| high | 256 MB | 4 | 1.00 | 100 Mbps | 2% |
+| mid | 64 MB | 2 | 0.60 | 50 Mbps | 5% |
+| low | 16 MB | 1 | 0.35 | 20 Mbps | 10% |
+| tiny | 8 MB | 1 | 0.20 | 5 Mbps | 15% |
 
-The budgets are scaled to microcontroller and IoT-class devices because the
-baseline CNN needs only about 4-5 MB to train with batch size 32. A client whose
-estimated training memory exceeds its budget halves its batch size until it fits
+A client whose estimated training memory exceeds its budget halves its batch size until it fits
 (`--ram-policy adapt`) or is dropped (`--ram-policy drop`). Clients slower than
 four times the fastest client in a round (`--deadline-factor`) are dropped as
 stragglers. With `--compress int8`, model updates are quantized to INT8 before
@@ -267,14 +265,14 @@ memory per client, and upload/download traffic.
 
 **Outputs** in `cifar10/results/`:
 
-- `federated_update2_summary.csv` - one row per experiment (tracked in Git)
-- `federated_update2_settings.json` - settings used (tracked in Git)
+- `federated_update2_summary.csv` - one row per experiment
+- `federated_update2_settings.json` - settings used
 - `federated_<experiment>_rounds.csv` - per-round accuracy, time, and traffic
 - `federated_<experiment>_clients.csv` - per-client status, batch size, and memory
 - `federated_<experiment>_label_counts.csv` - class distribution per client
 
-The per-experiment files are ignored by Git; regenerate them by running the
-script. `cifar10/plot_update2.py` saves accuracy-per-round, summary, and
+These files are ignored by Git. Regenerate them by running the script.
+`cifar10/plot_update2.py` saves accuracy-per-round, summary, and
 label-distribution graphs to `cifar10/plots_analysis/`.
 
 **Limitations.** Client compute and network times are simulated: real local

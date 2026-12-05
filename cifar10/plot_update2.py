@@ -8,9 +8,9 @@ import matplotlib.pyplot as plt
 import numpy as np 
 import pandas as pd  
 if __package__:
-    from .tuned_experiment import TUNED_CHECKPOINT, TUNED_METRICS
+    from .tuned_experiment import TUNED_CHECKPOINT
 else:
-    from tuned_experiment import TUNED_CHECKPOINT, TUNED_METRICS
+    from tuned_experiment import TUNED_CHECKPOINT
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
@@ -51,21 +51,6 @@ def hbar(ax, labels, values, title, fmt):
     for yi, v in zip(y, values):
         ax.text(v + vmax * 0.01, yi, fmt.format(v), va="center", fontsize=8, color=INK)
     ax.set_xlim(0, vmax * 1.18)
-
-
-def plot_training_history():
-    path = TUNED_METRICS
-    if not path.exists():
-        return
-    losses = json.loads(path.read_text()).get("epoch_losses", [])
-    if not losses:
-        return
-    fig, ax = plt.subplots(figsize=(7, 4.5))
-    ax.plot(range(1, len(losses) + 1), losses, color=SERIES[0], lw=2, marker="o", ms=4)
-    ax.set_xlabel("Epoch")
-    ax.set_ylabel("Average training loss")
-    ax.set_title("Tuned CIFAR-10 CNN training loss", loc="left")
-    save(fig, "cifar10_training_loss.png")
 
 
 def plot_federated():
@@ -135,6 +120,4 @@ def plot_federated():
 
 if __name__ == "__main__":
     plt.rcParams.update(PLOT_STYLE)
-    if not UPDATE3:
-        plot_training_history()
     plot_federated()

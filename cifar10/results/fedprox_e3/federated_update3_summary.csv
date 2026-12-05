@@ -1,3 +1,0 @@
-experiment,model,partition,heterogeneous,fedprox_mu,client_selection,initial_test_accuracy,final_accuracy,best_accuracy,mean_last3_accuracy,mean_round_time_s,mean_completion_rate,total_comm_mb,mean_work_fraction,dropped_ram,dropped_offline,dropped_deadline,skipped_selection,max_est_train_mem_mb
-u3_noniid_hetero_fedavg,improved,dirichlet(alpha=0.5),True,0.0,False,0.8829,0.8537,0.8696,0.8554,13.8,0.59,128.15,1.0,0,7,34,0,50.74
-u3_noniid_hetero_fedprox,improved,dirichlet(alpha=0.5),True,0.01,False,0.8829,0.835,0.866,0.8554,15.86,0.59,128.15,1.0,0,7,34,0,50.74
