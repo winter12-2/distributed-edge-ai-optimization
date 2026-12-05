@@ -31,7 +31,7 @@ from federated_communication import (
     train_local,
 )
 
-from federated_noniid import get_datasets
+from run_federated import get_datasets
 from tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
 
 os.makedirs("results", exist_ok=True)

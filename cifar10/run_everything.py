@@ -11,13 +11,13 @@ else:
     from tuned_experiment import ROOT, TUNED_CHECKPOINT, TUNED_METRICS
 
 EXPERIMENTS = [
-    ["optimized_quantized.py"],
-    ["optimized_pruned.py"],
-    ["optimized_combined.py"],
+    ["experiments/compression.py", "quantize"],
+    ["experiments/compression.py", "prune"],
+    ["experiments/compression.py", "prune_int8"],
     ["prune_tuned.py", "--epochs", "2", "--unstructured", "0.30", "0.60", "--run-tag", "tuned_suite"],
     ["federated_simulation.py"],
-    ["federated_noniid.py", "--preset", "all", "--data-fraction", "0.1", "--rounds", "10"],
-    ["federated_update3.py"],
+    ["run_federated.py", "partitions", "--preset", "all", "--data-fraction", "0.1", "--rounds", "10"],
+    ["run_federated.py", "client-selection"],
     ["analyze_results.py"],
     ["plot_update2.py"],
     ["plot_update2.py", "--update3"],

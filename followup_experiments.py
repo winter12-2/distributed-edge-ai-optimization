@@ -1,7 +1,6 @@
 """Run the multi-seed compression comparison and full-data federated pilot."""
 
 import argparse
-from copy import deepcopy
 import json
 from pathlib import Path
 import shutil
@@ -68,68 +67,13 @@ def baseline(dataset, seed, directory, *, full_training_set=False):
 
 
 def compression_trial(dataset, seed, checkpoint, accuracy):
-    import torch
-    from torch import nn
-    from torch.nn.utils import prune
-    from torch.utils.data import DataLoader, Subset
-    from torchvision.datasets import CIFAR10
+    from compression_benchmark import run_seed_trial
 
-    from cifar10 import baseline_cifar10 as cifar
-    from cifar10.channel_pruning import compact_uniform
-    from cifar10.tuned_experiment import load_tuned_model
-    from mnist.baseline_mnist import CNN, mnist_dataset
-
-    torch.manual_seed(seed)
     if dataset == "cifar10":
-        training = CIFAR10(cifar.ROOT / "data", train=True, download=True,
-                           transform=cifar.cifar10_transform(train=True))
-        train_indices, _ = cifar.tuned_split_indices(len(training))
-        training = Subset(training, train_indices)
-        test = CIFAR10(cifar.ROOT / "data", train=False, download=True,
-                       transform=cifar.cifar10_transform())
-        model = load_tuned_model(checkpoint)
-        compact, widths = compact_uniform(model, amount=0.30)
-        masked_layers = []
+        from cifar10.experiments.compression import BENCHMARK
     else:
-        training = mnist_dataset(train=True)
-        test = mnist_dataset(train=False)
-        model = CNN(1, 10)
-        model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
-        compact = deepcopy(model)
-        widths = None
-        masked_layers = [layer for layer in compact.modules() if isinstance(layer, nn.Conv2d)]
-        for layer in masked_layers:
-            prune.ln_structured(layer, "weight", amount=0.30, n=1, dim=0)
-
-    train_loader = DataLoader(training, batch_size=64, shuffle=True,
-                              generator=torch.Generator().manual_seed(seed))
-    test_loader = DataLoader(test, batch_size=64)
-    quantized = torch.ao.quantization.quantize_dynamic(deepcopy(model).eval(), {nn.Linear}, dtype=torch.qint8)
-    optimizer = torch.optim.Adam(compact.parameters(), lr=0.0005)
-    criterion = nn.CrossEntropyLoss()
-    compact.train()
-    for epoch in range(2):
-        for images, labels in train_loader:
-            optimizer.zero_grad()
-            criterion(compact(images), labels).backward()
-            optimizer.step()
-        print(f"{dataset} seed {seed}: pruning fine-tune epoch {epoch + 1}/2", flush=True)
-    for layer in masked_layers:
-        prune.remove(layer, "weight")
-
-    quantized_path = checkpoint.with_name("quantized_model.pt")
-    pruned_path = checkpoint.with_name("pruned_structured_p30.pt")
-    torch.save(quantized.state_dict(), quantized_path)
-    pruned_state = compact.state_dict()
-    if widths is not None:
-        pruned_state = {"widths": list(widths), "format": "fp32", "state_dict": pruned_state}
-    torch.save(pruned_state, pruned_path)
-    return {
-        "seed": seed,
-        "baseline": accuracy,
-        "dynamic_int8": cifar.check_accuracy(test_loader, quantized, "cpu"),
-        "structured_pruning_30pct": cifar.check_accuracy(test_loader, compact, "cpu"),
-    }
+        from mnist.experiments.compression import BENCHMARK
+    return run_seed_trial(BENCHMARK, seed, checkpoint, accuracy)
 
 
 def seed_sweep(seeds, datasets, output):
@@ -161,9 +105,9 @@ def federated_pilot(seed, rounds, output):
 
     _, reference = baseline("cifar10", seed, output / "centralised", full_training_set=True)
     run_script(
-        "cifar10/federated_update3.py", "--from-scratch", "--seed", seed, "--rounds", rounds,
+        "cifar10/run_federated.py", "client-selection", "--from-scratch", "--seed", seed, "--rounds", rounds,
         "--data-fraction", 1, "--lr", 0.03, "--output-dir", output, "--only",
-        "u3_iid_ideal", "u3_noniid_hetero_fedavg", "u3_noniid_hetero_selection",
+        "iid_fedavg", "non_iid_heterogeneous_fedavg", "hardware_selection",
     )
     comparison = pd.read_csv(output / "federated_update3_summary.csv")
     reference_accuracy = reference["test_accuracy"]

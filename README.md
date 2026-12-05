@@ -7,9 +7,7 @@ CNN compression and federated communication experiments, separated by dataset.
 ```text
 mnist/
     baseline_mnist.py
-    optimized_quantized.py
-    optimized_pruned.py
-    optimized_combined.py
+    experiments/compression.py
     federated_simulation.py
     notebooks/
     plots_analysis/
@@ -18,11 +16,9 @@ mnist/
     results/
 cifar10/
     baseline_cifar10.py
-    optimized_quantized.py
-    optimized_pruned.py
-    optimized_combined.py
+    experiments/compression.py
     federated_simulation.py
-    federated_noniid.py
+    run_federated.py
     run_everything.py
     analyze_results.py
     plot_update2.py
@@ -35,7 +31,8 @@ run_everything.py
 requirements.txt
 ```
 
-The root runner runs the five MNIST scripts in their original order. Git
+The root runner trains the MNIST baseline, then runs compression and
+federated experiments. Git
 tracks published dataset figures in `plots_analysis/` and the metric JSONs
 explicitly listed in `.gitignore`. Generated data, checkpoints, federated
 results, and follow-up figures under `results/followup/` are ignored.
@@ -76,25 +73,29 @@ From the repository root using the existing Windows environment:
 .\venv\Scripts\python.exe cifar10\analyze_results.py
 
 # CIFAR-10 non-IID and heterogeneous-client federated experiments (Update 2)
-.\venv\Scripts\python.exe cifar10\federated_noniid.py --preset all --data-fraction 0.1 --rounds 10
+.\venv\Scripts\python.exe cifar10\run_federated.py partitions --preset all --data-fraction 0.1 --rounds 10
 
 # Quick check that the federated experiments run (a few minutes)
-.\venv\Scripts\python.exe cifar10\federated_noniid.py --preset all --quick
+.\venv\Scripts\python.exe cifar10\run_federated.py partitions --preset all --quick
 
 # Graphs for the non-IID and heterogeneous experiments
 .\venv\Scripts\python.exe cifar10\plot_update2.py
+
+# Compare FedProx and hardware-aware client selection
+.\venv\Scripts\python.exe cifar10\run_federated.py client-selection --only fedprox hardware_selection fedprox_hardware_selection
 
 # Full MNIST pipeline, including baseline retraining
 .\venv\Scripts\python.exe run_everything.py
 
 # A single MNIST experiment
-.\venv\Scripts\python.exe mnist\optimized_quantized.py
+.\venv\Scripts\python.exe mnist\experiments\compression.py quantize
 ```
 
-Open MNIST notebooks with `mnist/notebooks/` as the notebook working directory.
+Both dataset compression scripts accept `quantize`, `prune`, and
+`prune_int8`. The federated `partitions` suite accepts named presets such as
+`non_iid_fedavg` and `non_iid_heterogeneous_int8` through `--preset`.
 
-`federated_noniid.py` additionally requires `psutil` and `matplotlib`
-(`pip install psutil matplotlib`).
+Open MNIST notebooks with `mnist/notebooks/` as the notebook working directory.
 
 ## Multi-seed, federated, and inference RAM follow-ups
 
@@ -215,8 +216,8 @@ channels ranked by BatchNorm scale and keeps at least 16 channels per layer.
 Fine-tuning reuses the tuned training split and its crop and flip augmentation.
 `prune_tuned.py` also provides matched dense and gradual recovery comparisons.
 
-All three federated scripts start from the tuned checkpoint and report test
-accuracy before the first round. Use `--checkpoint` and `--output-dir` to run
+The CIFAR-10 federated benchmarks start from the tuned checkpoint by default
+and report test accuracy before the first round. Use `--checkpoint` and `--output-dir` to run
 and save a separate experiment. Communication costs are estimates, and the
 combined mode assumes sparse encoding without its storage overhead.
 
@@ -227,10 +228,10 @@ FP32 and dynamic-range evaluation.
 
 ## CIFAR-10 Non-IID Data and Heterogeneous Clients
 
-`cifar10/federated_noniid.py` extends the federated simulation toward realistic
-edge conditions. It loads the tuned CIFAR-10 checkpoint and uses the data folder
-and normalization from `baseline_cifar10.py`. FedAvg uses local SGD with a
-default learning rate of 0.003, momentum 0.9, one local epoch, and batch size 32.
+The `partitions` suite in `cifar10/run_federated.py` loads the tuned CIFAR-10
+checkpoint and uses the data folder and normalization from
+`baseline_cifar10.py`. FedAvg uses local SGD with a default learning rate of
+0.003, momentum 0.9, one local epoch, and batch size 32.
 
 **Data distribution.** Client data is split either IID (random) or non-IID with
 a Dirichlet label split: alpha 0.5 is moderately skewed and alpha 0.1 is highly

@@ -5,23 +5,23 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent / "mnist"
 
-SCRIPTS = [
-    "baseline_mnist.py",
-    "optimized_quantized.py",
-    "optimized_pruned.py",
-    "optimized_combined.py",
-    "federated_simulation.py",
+COMMANDS = [
+    ["baseline_mnist.py"],
+    ["experiments/compression.py", "quantize"],
+    ["experiments/compression.py", "prune"],
+    ["experiments/compression.py", "prune_int8"],
+    ["federated_simulation.py"],
 ]
 
 
 def main():
     python = sys.executable
 
-    for script in SCRIPTS:
+    for command in COMMANDS:
         print("\n" + "=" * 80)
-        print(f"Running {script}")
+        print(f"Running {' '.join(command)}", flush=True)
         print("=" * 80)
-        subprocess.run([python, script], cwd=PROJECT_ROOT, check=True)
+        subprocess.run([python, *command], cwd=PROJECT_ROOT, check=True)
 
     print("\nAll scripts completed successfully.")
 
