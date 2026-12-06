@@ -160,7 +160,7 @@ def run_pruning(benchmark, train_loader, test_loader, models_dir, results_dir):
             }
             if benchmark.full_widths:
                 report.update(original_parameters=original_parameters, widths=list(widths or benchmark.full_widths))
-            write_report(results_dir / f"results_pruned_{tag}.json", report)
+            write_report(results_dir / f"pruning_{tag}_metrics.json", report)
             reports.append(report)
     return reports
 
@@ -231,12 +231,12 @@ def run_cli(benchmark, argv=None):
     results_dir.mkdir(parents=True, exist_ok=True)
     train_loader, test_loader = make_loaders(benchmark, train=args.mode != "quantize")
     if args.mode == "quantize":
-        filename = "results_quantized.json"
+        filename = "quantization_metrics.json"
         report = run_quantization(benchmark, test_loader, models_dir)
     elif args.mode == "prune":
-        filename = "results_pruning_summary.json"
+        filename = "pruning_summary.json"
         report = run_pruning(benchmark, train_loader, test_loader, models_dir, results_dir)
     else:
-        filename = "results_combined.json"
+        filename = "pruning_int8_metrics.json"
         report = run_combined(benchmark, train_loader, test_loader, models_dir)
     write_report(results_dir / filename, report)

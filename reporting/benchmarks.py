@@ -83,7 +83,10 @@ def plot_ram(results, output):
 
 
 def plot_federated_outcomes(directory, output):
-    settings = read_json(directory / "federated_update3_settings.json")["args"]
+    metadata = directory / "client_selection_settings.json"
+    if not metadata.is_file():
+        metadata = directory / "federated_update3_settings.json"
+    settings = read_json(metadata)["args"]
     cases = ["u3_iid_ideal", "u3_noniid_hetero_fedavg", "u3_noniid_hetero_selection"]
     data = pd.read_csv(directory / "centralised_comparison.csv").set_index("experiment").loc[cases]
     labels = ["IID FedAvg", "Non-IID FedAvg\nHeterogeneous clients",

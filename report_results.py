@@ -43,22 +43,24 @@ def main(argv=None):
         from reporting.dataset import report_dataset
 
         results = args.results_dir or ROOT / args.dataset / "results"
-        report_dataset(args.dataset, results, args.output_dir or results, include_federated_tables=not args.federated)
+        figures = ROOT / args.dataset / "figures"
+        report_dataset(args.dataset, results, args.output_dir or figures / "analysis",
+                       include_federated_tables=not args.federated)
         if args.federated:
             from reporting.federated import report_federated
 
-            report_federated(results, args.output_dir or ROOT / "cifar10" / "plots_analysis", FEDERATED_UPDATES["all"])
+            report_federated(results, args.output_dir or figures, FEDERATED_UPDATES["all"])
     elif args.report == "federated":
         from reporting.federated import report_federated
 
         results = args.results_dir or ROOT / "cifar10" / "results"
-        output = args.output_dir or ROOT / "cifar10" / "plots_analysis"
+        output = args.output_dir or ROOT / "cifar10" / "figures"
         report_federated(results, output, FEDERATED_UPDATES[args.suite])
     else:
         from reporting.benchmarks import report_benchmarks
 
         results = args.results_dir or ROOT / "results" / "followup"
-        output = args.output_dir or results
+        output = args.output_dir or ROOT / "figures" / "followup"
         pilot = args.federated_dir or results / "federated_s42_r30"
         report_benchmarks(results, output, pilot)
 

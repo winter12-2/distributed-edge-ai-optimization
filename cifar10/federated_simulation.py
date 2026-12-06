@@ -32,7 +32,7 @@ from federated_communication import (
 )
 
 from run_federated import get_datasets
-from tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+from tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 
 os.makedirs("results", exist_ok=True)
 
@@ -49,6 +49,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Run the CIFAR-10 FedAvg communication modes.")
     parser.add_argument("--checkpoint", type=Path, default=TUNED_CHECKPOINT)
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--figures-dir", type=Path)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--rounds", type=int, default=ROUNDS)
     args = parser.parse_args()
@@ -233,8 +234,10 @@ def run_fedavg(global_model, mode="float32", seed=None):
 
 if __name__ == "__main__":
 
-    output_dir = INVOCATION_DIR / args.output_dir if args.output_dir else Path("results")
+    output_dir = INVOCATION_DIR / args.output_dir if args.output_dir else Path("results/federated")
     output_dir.mkdir(parents=True, exist_ok=True)
+    figures_dir = INVOCATION_DIR / args.figures_dir if args.figures_dir else Path("figures/federated_simulation")
+    figures_dir.mkdir(parents=True, exist_ok=True)
     checkpoint = INVOCATION_DIR / args.checkpoint
     reference_model = load_tuned_model(checkpoint, device=device)
     baseline_acc = evaluate(reference_model, test_loader, device=device)
@@ -278,9 +281,9 @@ if __name__ == "__main__":
     df_i8  = pd.DataFrame(results_i8)
     df_cb  = pd.DataFrame(results_cb)
 
-    df_f32.to_csv(output_dir / "federated_results_f32.csv", index=False)
-    df_i8.to_csv(output_dir / "federated_results_i8.csv", index=False)
-    df_cb.to_csv(output_dir / "federated_results_combined.csv", index=False)
+    df_f32.to_csv(output_dir / "communication_float32_by_round.csv", index=False)
+    df_i8.to_csv(output_dir / "communication_int8_by_round.csv", index=False)
+    df_cb.to_csv(output_dir / "communication_pruned_int8_by_round.csv", index=False)
 
     df_combined = pd.DataFrame({
         "round":                  df_f32["round"],
@@ -292,7 +295,7 @@ if __name__ == "__main__":
         "cumulative_cost_combined": df_cb["cumulative_cost"],
         "sparsity_combined_pct":  df_cb["sparsity_pct"],
     })
-    df_combined.to_csv(output_dir / "federated_results.csv", index=False)
+    df_combined.to_csv(output_dir / "communication_by_round.csv", index=False)
 
     summary = {
         "source_checkpoint": checkpoint.name,
@@ -332,7 +335,7 @@ if __name__ == "__main__":
         },
     }
 
-    with open(output_dir / "federated_results.json", "w") as f:
+    with open(output_dir / "communication_metrics.json", "w") as f:
         json.dump(summary, f, indent=4)
 
     rounds_axis = df_combined["round"]
@@ -349,7 +352,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_dir / "federated_accuracy.png", dpi=150)
+    plt.savefig(figures_dir / "federated_accuracy.png", dpi=150)
     plt.close()
 
     plt.figure(figsize=(8, 5))
@@ -362,7 +365,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_dir / "federated_communication_cost.png", dpi=150)
+    plt.savefig(figures_dir / "federated_communication_cost.png", dpi=150)
     plt.close()
 
     plt.figure(figsize=(8, 5))
@@ -375,7 +378,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_dir / "federated_efficiency_frontier.png", dpi=150)
+    plt.savefig(figures_dir / "federated_efficiency_frontier.png", dpi=150)
     plt.close()
 
     print("\n\n===== FEDERATED LEARNING SUMMARY =====")
@@ -390,4 +393,4 @@ if __name__ == "__main__":
 
     print("\nTraining complete.")
     print(df_combined.to_string(index=False))
-    print(f"\nSaved federated metrics and plots to {output_dir}")
+    print(f"\nSaved federated metrics to {output_dir} and figures to {figures_dir}")

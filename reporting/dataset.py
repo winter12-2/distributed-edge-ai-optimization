@@ -8,7 +8,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from cifar10.tuned_experiment import TUNED_CHECKPOINT, TUNED_METRICS
+from cifar10.tuned_checkpoint import TUNED_CHECKPOINT, tuned_metrics_path
 
 from . import dataset_figures as figures
 from .federated import load_summary, summary_table
@@ -37,10 +37,10 @@ class DatasetReport:
 
 
 def load_report(dataset, results_dir):
-    results_dir = Path(results_dir)
+    results_dir = Path(results_dir).resolve()
 
-    def load_json(name, *, tuned=False):
-        path = results_dir / name
+    def load_json(name, *legacy_names, tuned=False):
+        path = result_file(results_dir, name, *legacy_names)
         if not path.is_file():
             print(f"Skip missing results: {path}")
             return None
@@ -53,12 +53,17 @@ def load_report(dataset, results_dir):
         return data
 
     tuned = dataset == "cifar10"
-    baseline = load_json(TUNED_METRICS.name if tuned else "results_baseline.json")
-    quantized = load_json("results_quantized.json", tuned=tuned)
-    pruning = load_json("results_pruning_summary.json", tuned=tuned)
-    combined = load_json("results_combined.json", tuned=tuned)
-    federated = load_json("federated_results.json", tuned=tuned)
-    csv_path = results_dir / "federated_results.csv"
+    if tuned:
+        baseline = load_json(tuned_metrics_path(results_dir))
+    else:
+        baseline = load_json("baseline_metrics.json", "results_baseline.json")
+    quantized = load_json("quantization_metrics.json", "results_quantized.json", tuned=tuned)
+    pruning = load_json("pruning_summary.json", "results_pruning_summary.json", tuned=tuned)
+    combined = load_json("pruning_int8_metrics.json", "results_combined.json", tuned=tuned)
+    federated = load_json("federated/communication_metrics.json", "communication_metrics.json",
+                          "federated_results.json", tuned=tuned)
+    csv_path = result_file(results_dir, "federated/communication_by_round.csv",
+                           "communication_by_round.csv", "federated_results.csv")
     rounds = pd.read_csv(csv_path) if csv_path.is_file() and (federated or not tuned) else None
     if tuned and rounds is not None and "initial_test_accuracy" in federated:
         round_zero = {"round": 0}
@@ -69,6 +74,14 @@ def load_report(dataset, results_dir):
                 round_zero[column] = 0
         rounds = pd.concat([pd.DataFrame([round_zero]), rounds], ignore_index=True)
     return DatasetReport(dataset, baseline, quantized, pruning, combined, federated, rounds)
+
+
+def result_file(directory, name, *legacy_names):
+    primary = directory / name
+    for path in (primary, *(directory / legacy for legacy in legacy_names)):
+        if path.is_file():
+            return path
+    return primary
 
 
 def section_tables(report):

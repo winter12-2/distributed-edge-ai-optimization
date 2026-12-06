@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from cifar10.tuned_experiment import TUNED_CHECKPOINT
+from cifar10.tuned_checkpoint import TUNED_CHECKPOINT
 
 from .figures import finish_figure
 
@@ -39,10 +39,14 @@ def hbar(ax, labels, values, title, fmt):
 
 
 def load_summary(results, update):
-    stem = f"federated_update{update}"
-    summary_path = results / f"{stem}_summary.csv"
-    settings_path = results / f"{stem}_settings.json"
-    if not summary_path.is_file() or not settings_path.is_file():
+    stem = "partition" if update == 2 else "client_selection"
+    locations = ((results / "federated", stem), (results, stem), (results, f"federated_update{update}"))
+    for directory, name in locations:
+        summary_path = directory / f"{name}_summary.csv"
+        settings_path = directory / f"{name}_settings.json"
+        if summary_path.is_file() and settings_path.is_file():
+            break
+    else:
         print(f"Skip missing CIFAR-10 Update {update} summary or settings in {results}")
         return None
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
@@ -67,6 +71,8 @@ def summary_table(summary):
 
 
 def plot_federated(results, output, update, summary):
+    # Use the dataset's federated directory by default and still accept a run directory directly.
+    results = results / "federated" if (results / "federated").is_dir() else results
     prefix = "update3_" if update == 3 else ""
     tags = summary["experiment"].tolist()
     fig, ax = plt.subplots(figsize=(9, 5.5))

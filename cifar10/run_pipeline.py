@@ -6,15 +6,15 @@ import subprocess
 import sys
 
 if __package__:
-    from .tuned_experiment import ROOT, TUNED_CHECKPOINT, TUNED_METRICS
+    from .tuned_checkpoint import ROOT, TUNED_CHECKPOINT, tuned_metrics_path
 else:
-    from tuned_experiment import ROOT, TUNED_CHECKPOINT, TUNED_METRICS
+    from tuned_checkpoint import ROOT, TUNED_CHECKPOINT, tuned_metrics_path
 
 EXPERIMENTS = [
     ["experiments/compression.py", "quantize"],
     ["experiments/compression.py", "prune"],
     ["experiments/compression.py", "prune_int8"],
-    ["prune_tuned.py", "--epochs", "2", "--unstructured", "0.30", "0.60", "--run-tag", "tuned_suite"],
+    ["benchmark_pruning.py", "--epochs", "2", "--unstructured", "0.30", "0.60", "--run-tag", "tuned_suite"],
     ["federated_simulation.py"],
     ["run_federated.py", "partitions", "--preset", "all", "--data-fraction", "0.1", "--rounds", "10"],
     ["run_federated.py", "client-selection"],
@@ -31,7 +31,7 @@ def main():
                           help="Retrain the tuned baseline before running the experiments.")
     args = parser.parse_args()
     if not args.train_baseline:
-        for artifact in (TUNED_CHECKPOINT, TUNED_METRICS):
+        for artifact in (TUNED_CHECKPOINT, tuned_metrics_path()):
             if not artifact.is_file():
                 parser.error(f"Missing tuned baseline artifact: {artifact}. Use --train-baseline to create it.")
     commands = EXPERIMENTS

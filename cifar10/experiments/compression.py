@@ -15,7 +15,7 @@ from torchvision.datasets import CIFAR10
 
 from cifar10.baseline_cifar10 import CIFAR10_WIDTHS, ROOT, cifar10_transform, tuned_split_indices
 from cifar10.channel_pruning import compact_uniform
-from cifar10.tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+from cifar10.tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 from compression_benchmark import CompressionBenchmark, run_cli
 
 

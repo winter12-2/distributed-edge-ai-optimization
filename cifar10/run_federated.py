@@ -17,10 +17,10 @@ from torchvision import datasets, transforms
 
 if __package__:
     from .baseline_cifar10 import CNN, CIFAR10CNN, ROOT, cifar10_transform
-    from .tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+    from .tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 else:
     from baseline_cifar10 import CNN, CIFAR10CNN, ROOT, cifar10_transform
-    from tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+    from tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 
 DATA_DIR = ROOT / "data"
 NORM_MEAN, NORM_STD = (0.1307,) * 3, (0.3081,) * 3  # same values as baseline_cifar10.py
@@ -468,7 +468,7 @@ def experiment_configs(args):
 def main(argv=None):
     args = parse_args(argv)
     selection_suite = args.suite == "client-selection"
-    output = Path(args.output_dir).resolve() if args.output_dir else ROOT / "results"
+    output = Path(args.output_dir).resolve() if args.output_dir else ROOT / "results" / "federated"
     output.mkdir(parents=True, exist_ok=True)
     if args.quick:
         args.rounds, args.data_fraction = 2, 0.04
@@ -489,11 +489,15 @@ def main(argv=None):
         for cfg in configs
     ]
     report = pd.DataFrame(rows)
-    name = "federated_update3" if selection_suite else "federated_update2"
+    name = "client_selection" if selection_suite else "partition"
     summary_path = output / f"{name}_summary.csv"
-    if not selection_suite and args.preset != "all" and summary_path.exists():
-        old = pd.read_csv(summary_path)
-        report = pd.concat([old[~old["experiment"].isin(report["experiment"])], report], ignore_index=True)
+    if not selection_suite and args.preset != "all":
+        legacy_dir = output if args.output_dir else output.parent
+        for existing in (summary_path, legacy_dir / "federated_update2_summary.csv"):
+            if existing.is_file():
+                old = pd.read_csv(existing)
+                report = pd.concat([old[~old["experiment"].isin(report["experiment"])], report], ignore_index=True)
+                break
     report.to_csv(summary_path, index=False)
     internal = {"suite", "ram_policy"} if selection_suite else {"suite", "model", "from_scratch", "min_work"}
     settings = {key: value for key, value in vars(args).items() if key not in internal}

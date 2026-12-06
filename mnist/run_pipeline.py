@@ -1,9 +1,11 @@
+"""Train the MNIST baseline and run compression and federated benchmarks."""
+
 import subprocess
 import sys
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent / "mnist"
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 COMMANDS = [
     ["baseline_mnist.py"],

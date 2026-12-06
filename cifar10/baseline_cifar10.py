@@ -240,7 +240,7 @@ def main():
         results["random_erasing"] = {"probability": ERASING_PROBABILITY, "scale": ERASING_SCALE}
     if args.seed is not None:
         results["seed"] = args.seed
-    with open(results_dir / f"results_{artifact_name}.json", "w", encoding="utf-8") as handle:
+    with open(results_dir / f"{artifact_name}_metrics.json", "w", encoding="utf-8") as handle:
         json.dump(results, handle, indent=4)
     print(json.dumps(results, indent=4), flush=True)
 

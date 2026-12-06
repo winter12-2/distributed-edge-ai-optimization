@@ -146,7 +146,7 @@ def main():
     if args.seed is not None:
         results["seed"] = args.seed
 
-    results_path = results_dir / "results_baseline.json"
+    results_path = results_dir / "baseline_metrics.json"
 
     with open(results_path, "w") as f:
         json.dump(results, f, indent=4)

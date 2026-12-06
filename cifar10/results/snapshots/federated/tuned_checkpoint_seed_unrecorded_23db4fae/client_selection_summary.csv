@@ -1,0 +1,7 @@
+experiment,model,partition,heterogeneous,fedprox_mu,client_selection,initial_test_accuracy,final_accuracy,best_accuracy,mean_last3_accuracy,mean_round_time_s,mean_completion_rate,total_comm_mb,mean_work_fraction,dropped_ram,dropped_offline,dropped_deadline,skipped_selection,max_est_train_mem_mb
+u3_iid_ideal,improved,iid,False,0.0,False,0.8829,0.878,0.8819,0.878,4.19,1.0,132.8,1.0,0,0,0,0,50.74
+u3_noniid_ideal,improved,dirichlet(alpha=0.5),False,0.0,False,0.8829,0.8719,0.8778,0.8721,2.89,1.0,132.8,1.0,0,0,0,0,50.74
+u3_noniid_hetero_fedavg,improved,dirichlet(alpha=0.5),True,0.0,False,0.8829,0.7951,0.8139,0.7966,1.9,0.36,128.82,1.0,0,6,58,0,50.74
+u3_noniid_hetero_fedprox,improved,dirichlet(alpha=0.5),True,0.01,False,0.8829,0.8191,0.8291,0.8175,1.74,0.43,128.82,1.0,0,6,51,0,50.74
+u3_noniid_hetero_selection,improved,dirichlet(alpha=0.5),True,0.0,True,0.8829,0.8427,0.8438,0.8344,1.42,0.68,105.58,0.711,0,5,9,18,50.74
+u3_noniid_hetero_both,improved,dirichlet(alpha=0.5),True,0.01,True,0.8829,0.8361,0.8462,0.8397,1.32,0.73,106.91,0.676,0,3,6,18,50.74

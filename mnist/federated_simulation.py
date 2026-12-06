@@ -30,7 +30,10 @@ from federated_communication import (
 
 from baseline_mnist import CNN
 
-os.makedirs("results", exist_ok=True)
+RESULTS_DIR = Path("results") / "federated"
+FIGURES_DIR = Path("figures") / "federated_simulation"
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -215,8 +218,11 @@ def run_fedavg(global_model, mode="float32"):
 if __name__ == "__main__":
 
     baseline_acc = None
-    if os.path.exists("results/results_baseline.json"):
-        with open("results/results_baseline.json") as f:
+    metrics = Path("results/baseline_metrics.json")
+    if not metrics.is_file():
+        metrics = Path("results/results_baseline.json")
+    if metrics.is_file():
+        with metrics.open(encoding="utf-8") as f:
             baseline_acc = json.load(f)["test_accuracy"]
 
     parameter_count = model_parameter_count(CNN(in_channels=1, num_classes=10))
@@ -260,9 +266,9 @@ if __name__ == "__main__":
     df_i8  = pd.DataFrame(results_i8)
     df_cb  = pd.DataFrame(results_cb)
 
-    df_f32.to_csv("results/federated_results_f32.csv",      index=False)
-    df_i8.to_csv("results/federated_results_i8.csv",        index=False)
-    df_cb.to_csv("results/federated_results_combined.csv",  index=False)
+    df_f32.to_csv(RESULTS_DIR / "communication_float32_by_round.csv",      index=False)
+    df_i8.to_csv(RESULTS_DIR / "communication_int8_by_round.csv",        index=False)
+    df_cb.to_csv(RESULTS_DIR / "communication_pruned_int8_by_round.csv",  index=False)
 
     df_combined = pd.DataFrame({
         "round":                  df_f32["round"],
@@ -274,7 +280,7 @@ if __name__ == "__main__":
         "cumulative_cost_combined": df_cb["cumulative_cost"],
         "sparsity_combined_pct":  df_cb["sparsity_pct"],
     })
-    df_combined.to_csv("results/federated_results.csv", index=False)
+    df_combined.to_csv(RESULTS_DIR / "communication_by_round.csv", index=False)
 
     summary = {
         "num_clients":    NUM_CLIENTS,
@@ -311,7 +317,7 @@ if __name__ == "__main__":
         },
     }
 
-    with open("results/federated_results.json", "w") as f:
+    with open(RESULTS_DIR / "communication_metrics.json", "w") as f:
         json.dump(summary, f, indent=4)
 
     rounds_axis = df_combined["round"]
@@ -328,7 +334,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig("results/federated_accuracy.png", dpi=150)
+    plt.savefig(FIGURES_DIR / "federated_accuracy.png", dpi=150)
     plt.close()
 
     plt.figure(figsize=(8, 5))
@@ -341,7 +347,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig("results/federated_communication_cost.png", dpi=150)
+    plt.savefig(FIGURES_DIR / "federated_communication_cost.png", dpi=150)
     plt.close()
 
     plt.figure(figsize=(8, 5))
@@ -354,7 +360,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig("results/federated_efficiency_frontier.png", dpi=150)
+    plt.savefig(FIGURES_DIR / "federated_efficiency_frontier.png", dpi=150)
     plt.close()
 
     print("\n\n===== FEDERATED LEARNING SUMMARY =====")
@@ -369,8 +375,4 @@ if __name__ == "__main__":
 
     print("\nTraining complete.")
     print(df_combined.to_string(index=False))
-    print("\nSaved results to results/federated_results.csv")
-    print("Saved summary to results/federated_results.json")
-    print("Saved plots   to results/federated_accuracy.png,")
-    print("                 results/federated_communication_cost.png,")
-    print("                 results/federated_efficiency_frontier.png")
+    print(f"\nSaved federated metrics to {RESULTS_DIR} and figures to {FIGURES_DIR}")

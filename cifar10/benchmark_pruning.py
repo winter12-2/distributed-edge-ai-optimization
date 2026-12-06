@@ -35,7 +35,7 @@ if __package__:
         retained_channels,
         verify_compaction,
     )
-    from .tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+    from .tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 else:
     from baseline_cifar10 import (
         CIFAR10_WIDTHS, ROOT, VALIDATION_SPLIT_SEED, check_accuracy,
@@ -54,7 +54,7 @@ else:
         retained_channels,
         verify_compaction,
     )
-    from tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+    from tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 
 
 SENSITIVITY_RATES = (0.10, 0.20, 0.30, 0.50)

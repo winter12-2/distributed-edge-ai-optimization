@@ -1,4 +1,4 @@
-"""Compatibility command for the follow-up benchmark report."""
+"""Plot multi-seed accuracy, inference RAM, and federated pilot benchmarks."""
 
 import sys
 
