@@ -7,19 +7,32 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 INVOCATION_DIR = Path.cwd()
-os.chdir(Path(__file__).resolve().parent)
+SCRIPT_DIR = Path(__file__).resolve().parent
+if not __package__:
+    sys.path.insert(0, str(SCRIPT_DIR.parent))
+os.chdir(SCRIPT_DIR)
 import copy
 import json
 import torch
 
-from torch import nn, optim
 from torch.utils.data import DataLoader, random_split
 
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from federated_noniid import get_datasets
-from tuned_experiment import TUNED_CHECKPOINT, load_tuned_model
+from federated_communication import (
+    average_quantized_weights,
+    communication_cost_mb,
+    effective_bytes_per_param,
+    evaluate,
+    model_parameter_count,
+    prune_and_quantize_weights,
+    sparsity_of_state_dict,
+    train_local,
+)
+
+from run_federated import get_datasets
+from tuned_checkpoint import TUNED_CHECKPOINT, load_tuned_model
 
 os.makedirs("results", exist_ok=True)
 
@@ -36,6 +49,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Run the CIFAR-10 FedAvg communication modes.")
     parser.add_argument("--checkpoint", type=Path, default=TUNED_CHECKPOINT)
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--figures-dir", type=Path)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--rounds", type=int, default=ROUNDS)
     args = parser.parse_args()
@@ -60,23 +74,6 @@ client_loaders = [
     DataLoader(ds, batch_size=BATCH_SIZE, shuffle=True)
     for ds in client_datasets
 ]
-
-
-def train_local(model, loader):
-    model.train()
-    criterion = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
-
-    for epoch in range(LOCAL_EPOCHS):
-        for images, labels in loader:
-            images = images.to(device)
-            labels = labels.to(device)
-            optimizer.zero_grad()
-            loss = criterion(model(images), labels)
-            loss.backward()
-            optimizer.step()
-
-    return model.state_dict()
 
 
 def average_weights(local_weights):
@@ -130,58 +127,6 @@ def prune_state_dict(state_dict, amount=PRUNING_AMOUNT):
     return pruned
 
 
-def prune_and_quantize_weights(state_dict, amount=PRUNING_AMOUNT):
-    """Prune first, then quantize — combined compression for transmission."""
-    pruned = prune_state_dict(state_dict, amount=amount)
-    return quantize_weights(pruned)
-
-
-def average_quantized_weights(quantized_list):
-    float_weights = [dequantize_weights(q) for q in quantized_list]
-    return average_weights(float_weights)
-
-
-def sparsity_of_state_dict(state_dict):
-    """Returns fraction of weight values that are zero."""
-    total  = 0
-    zeroed = 0
-    for key, tensor in state_dict.items():
-        if "weight" in key:
-            total  += tensor.numel()
-            zeroed += (tensor == 0).sum().item()
-    return zeroed / total if total > 0 else 0.0
-
-def evaluate(model):
-    model.eval()
-    correct = 0
-    total   = 0
-    with torch.no_grad():
-        for images, labels in test_loader:
-            images = images.to(device)
-            labels = labels.to(device)
-            _, predicted = torch.max(model(images), 1)
-            total   += labels.size(0)
-            correct += (predicted == labels).sum().item()
-    return 100 * correct / total
-
-
-def model_parameter_count(model):
-    return sum(p.numel() for p in model.parameters())
-
-
-def communication_cost_mb(parameter_count, clients, bytes_per_param):
-    """Upload + download per round in MB."""
-    return (2 * parameter_count * clients * bytes_per_param) / (1024 * 1024)
-
-
-def effective_bytes_per_param(sparsity, bytes_per_param):
-    """
-    Effective bytes accounting for sparsity (assumes sparse encoding
-    saves storage for zero weights — conservative 1-bit mask overhead ignored).
-    """
-    return bytes_per_param * (1.0 - sparsity)
-
-
 def rounds_to_target(accuracy_log, target_pct, initial_accuracy=None):
     if initial_accuracy is not None and initial_accuracy >= target_pct:
         return 0
@@ -229,19 +174,26 @@ def run_fedavg(global_model, mode="float32", seed=None):
         local_weights = []
         for client_id in range(NUM_CLIENTS):
             local_model = copy.deepcopy(model)
-            weights     = train_local(local_model, client_loaders[client_id])
+            weights = train_local(
+                local_model, client_loaders[client_id],
+                device=device, epochs=LOCAL_EPOCHS, learning_rate=LEARNING_RATE,
+            )
 
             if mode == "float32":
                 local_weights.append(weights)
             elif mode == "int8":
                 local_weights.append(quantize_weights(weights))
             elif mode == "combined":
-                local_weights.append(prune_and_quantize_weights(weights))
+                local_weights.append(prune_and_quantize_weights(
+                    weights, amount=PRUNING_AMOUNT, prune=prune_state_dict, quantize=quantize_weights,
+                ))
 
         if mode == "float32":
             averaged = average_weights(local_weights)
         else:
-            averaged = average_quantized_weights(local_weights)
+            averaged = average_quantized_weights(
+                local_weights, dequantize=dequantize_weights, average=average_weights,
+            )
 
         model.load_state_dict(averaged)
 
@@ -256,7 +208,7 @@ def run_fedavg(global_model, mode="float32", seed=None):
         cost_this_round  = communication_cost_mb(parameter_count, NUM_CLIENTS, eff_bpp)
         cumulative_cost += cost_this_round
 
-        accuracy = evaluate(model)
+        accuracy = evaluate(model, test_loader, device=device)
         accuracy_log.append(accuracy)
 
         print(f"  Accuracy:           {accuracy:.2f}%")
@@ -282,11 +234,13 @@ def run_fedavg(global_model, mode="float32", seed=None):
 
 if __name__ == "__main__":
 
-    output_dir = INVOCATION_DIR / args.output_dir if args.output_dir else Path("results")
+    output_dir = INVOCATION_DIR / args.output_dir if args.output_dir else Path("results/federated")
     output_dir.mkdir(parents=True, exist_ok=True)
+    figures_dir = INVOCATION_DIR / args.figures_dir if args.figures_dir else Path("figures/federated_simulation")
+    figures_dir.mkdir(parents=True, exist_ok=True)
     checkpoint = INVOCATION_DIR / args.checkpoint
     reference_model = load_tuned_model(checkpoint, device=device)
-    baseline_acc = evaluate(reference_model)
+    baseline_acc = evaluate(reference_model, test_loader, device=device)
     print(f"Initial tuned checkpoint accuracy: {baseline_acc:.2f}%")
 
     parameter_count = model_parameter_count(reference_model)
@@ -327,9 +281,9 @@ if __name__ == "__main__":
     df_i8  = pd.DataFrame(results_i8)
     df_cb  = pd.DataFrame(results_cb)
 
-    df_f32.to_csv(output_dir / "federated_results_f32.csv", index=False)
-    df_i8.to_csv(output_dir / "federated_results_i8.csv", index=False)
-    df_cb.to_csv(output_dir / "federated_results_combined.csv", index=False)
+    df_f32.to_csv(output_dir / "communication_float32_by_round.csv", index=False)
+    df_i8.to_csv(output_dir / "communication_int8_by_round.csv", index=False)
+    df_cb.to_csv(output_dir / "communication_pruned_int8_by_round.csv", index=False)
 
     df_combined = pd.DataFrame({
         "round":                  df_f32["round"],
@@ -341,7 +295,7 @@ if __name__ == "__main__":
         "cumulative_cost_combined": df_cb["cumulative_cost"],
         "sparsity_combined_pct":  df_cb["sparsity_pct"],
     })
-    df_combined.to_csv(output_dir / "federated_results.csv", index=False)
+    df_combined.to_csv(output_dir / "communication_by_round.csv", index=False)
 
     summary = {
         "source_checkpoint": checkpoint.name,
@@ -381,7 +335,7 @@ if __name__ == "__main__":
         },
     }
 
-    with open(output_dir / "federated_results.json", "w") as f:
+    with open(output_dir / "communication_metrics.json", "w") as f:
         json.dump(summary, f, indent=4)
 
     rounds_axis = df_combined["round"]
@@ -398,7 +352,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_dir / "federated_accuracy.png", dpi=150)
+    plt.savefig(figures_dir / "federated_accuracy.png", dpi=150)
     plt.close()
 
     plt.figure(figsize=(8, 5))
@@ -411,7 +365,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_dir / "federated_communication_cost.png", dpi=150)
+    plt.savefig(figures_dir / "federated_communication_cost.png", dpi=150)
     plt.close()
 
     plt.figure(figsize=(8, 5))
@@ -424,7 +378,7 @@ if __name__ == "__main__":
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(output_dir / "federated_efficiency_frontier.png", dpi=150)
+    plt.savefig(figures_dir / "federated_efficiency_frontier.png", dpi=150)
     plt.close()
 
     print("\n\n===== FEDERATED LEARNING SUMMARY =====")
@@ -439,4 +393,4 @@ if __name__ == "__main__":
 
     print("\nTraining complete.")
     print(df_combined.to_string(index=False))
-    print(f"\nSaved federated metrics and plots to {output_dir}")
+    print(f"\nSaved federated metrics to {output_dir} and figures to {figures_dir}")

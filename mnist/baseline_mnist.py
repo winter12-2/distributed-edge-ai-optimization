@@ -1,62 +1,26 @@
-# import numpy as np
-# import pandas as pd
-# import matplotlib.pyplot as plt
-import os
+import argparse
+import json
 from pathlib import Path
 
-os.chdir(Path(__file__).resolve().parent)
-import json
-
 import torch
-from torch import optim
-from torch import nn
+import torch.nn.functional as F
+from torch import nn, optim
 from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
 from tqdm import tqdm
 
-# import torchvision
 
-import torch.nn.functional as F
-import torchvision.datasets as datasets
-import torchvision.transforms as transforms
+ROOT = Path(__file__).resolve().parent
+BATCH_SIZE = 64
 
-# import torchmetrics
-os.makedirs("models", exist_ok=True)
-os.makedirs("results", exist_ok=True)
 
-batch_size = 64
+def mnist_dataset(*, train):
+    transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize((0.1307,), (0.3081,)),
+    ])
+    return datasets.MNIST(ROOT / "data", train=train, download=True, transform=transform)
 
-transform = transforms.Compose([
-    transforms.ToTensor(),
-    transforms.Normalize((0.1307,), (0.3081,))
-])
-
-train_dataset = datasets.MNIST(
-    root="data/",
-    download=True,
-    train=True,
-    transform=transform
-)
-
-test_dataset = datasets.MNIST(
-    root="data/",
-    download=True,
-    train=False,
-    transform=transform
-)
-train_loader = DataLoader(dataset=train_dataset, batch_size=batch_size, shuffle=True)
-test_loader = DataLoader(dataset=test_dataset, batch_size=batch_size, shuffle=False)
-
-# def imshow(img):
-#    npimg = img.numpy()
-#    plt.imshow(np.transpose(npimg, (1, 2, 0)))
-#    plt.show()
-
-# # get some random training images
-# dataiter = iter(train_loader)
-# images, labels = next(dataiter)
-# labels
-# # show images
-# imshow(torchvision.utils.make_grid(images))
 
 class CNN(nn.Module):
     def __init__(self, in_channels, num_classes):
@@ -76,7 +40,7 @@ class CNN(nn.Module):
         x = self.fc1(x)
         return x
 
-def check_accuracy(loader, model):
+def check_accuracy(loader, model, device):
     num_correct = 0
     num_samples = 0
     model.eval()
@@ -96,7 +60,20 @@ def check_accuracy(loader, model):
     model.train()
     return accuracy
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description="Train the MNIST baseline.")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--output-dir", type=Path, default=ROOT)
+    args = parser.parse_args()
+    if args.seed is not None:
+        torch.manual_seed(args.seed)
+
+    models_dir = args.output_dir / "models"
+    results_dir = args.output_dir / "results"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    train_loader = DataLoader(mnist_dataset(train=True), batch_size=BATCH_SIZE, shuffle=True)
+    test_loader = DataLoader(mnist_dataset(train=False), batch_size=BATCH_SIZE)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model  = CNN(in_channels=1, num_classes=10).to(device)
     print(model)
@@ -133,12 +110,12 @@ if __name__ == "__main__":
 
 
     print("Checking accuracy on training set")
-    train_acc = check_accuracy(train_loader, model)
+    train_acc = check_accuracy(train_loader, model, device)
 
     print("Checking accuracy on test data...")
-    test_acc = check_accuracy(test_loader, model)
+    test_acc = check_accuracy(test_loader, model, device)
 
-    model_path = "models/baseline_model.pt"
+    model_path = models_dir / "baseline_model.pt"
     torch.save(model.state_dict(), model_path)
 
     print(f"Model saved to {model_path}")
@@ -146,7 +123,7 @@ if __name__ == "__main__":
 
     #Add basic metrics
 
-    model_size_mb = os.path.getsize("models/baseline_model.pt") / (1024 * 1024)
+    model_size_mb = model_path.stat().st_size / (1024 * 1024)
     print(f"Model Size: {model_size_mb:.2f} MB")
 
     num_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -163,12 +140,19 @@ if __name__ == "__main__":
         "model_size_mb": model_size_mb,
         "parameters": num_params,
         "epochs": epochs,
-        "batch_size": batch_size
+        "batch_size": BATCH_SIZE,
+        "device": device,
     }
+    if args.seed is not None:
+        results["seed"] = args.seed
 
-    results_path = "results/results_baseline.json"
+    results_path = results_dir / "baseline_metrics.json"
 
     with open(results_path, "w") as f:
         json.dump(results, f, indent=4)
 
     print(f"Results saved to {results_path}")
+
+
+if __name__ == "__main__":
+    main()

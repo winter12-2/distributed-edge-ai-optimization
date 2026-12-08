@@ -108,17 +108,21 @@ def main():
     parser.add_argument("--epochs", type=int, help="Training epochs (default: 40 with --tuned, otherwise 5).")
     parser.add_argument("--seed", type=int, help="Seed PyTorch model initialization, shuffling, and augmentation.")
     parser.add_argument("--random-erasing", action="store_true", help="Add RandomErasing to the --tuned run.")
+    parser.add_argument("--output-dir", type=Path, default=ROOT, help="Parent directory for models and results.")
+    parser.add_argument("--full-training-set", action="store_true", help="Use all 50,000 training images for the centralised reference.")
     args = parser.parse_args()
     epochs = args.epochs if args.epochs is not None else (40 if args.tuned else 5)
     if epochs < 1:
         parser.error("--epochs must be at least 1")
     if args.random_erasing and not args.tuned:
         parser.error("--random-erasing requires --tuned")
+    if args.full_training_set and not args.tuned:
+        parser.error("--full-training-set requires --tuned")
     if args.seed is not None:
         torch.manual_seed(args.seed)
 
-    models_dir = ROOT / "models"
-    results_dir = ROOT / "results"
+    models_dir = args.output_dir / "models"
+    results_dir = args.output_dir / "results"
     models_dir.mkdir(parents=True, exist_ok=True)
     results_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -129,6 +133,8 @@ def main():
         eval_transform = cifar10_transform()
         model = CIFAR10CNN().to(device=device, memory_format=torch.channels_last)
         artifact_name = "baseline_tuned" if args.tuned else "baseline_improved"
+        if args.full_training_set:
+            artifact_name += "_full"
         if args.random_erasing:
             artifact_name += "_erasing"
     else:
@@ -146,7 +152,8 @@ def main():
     test_dataset = datasets.CIFAR10(ROOT / "data", train=False, download=True, transform=eval_transform)
     train_eval_dataset = copy(train_dataset)
     train_eval_dataset.transform = eval_transform
-    if args.tuned:
+    validation_loader = None
+    if args.tuned and not args.full_training_set:
         train_indices, validation_indices = tuned_split_indices(len(train_dataset))
         validation_dataset = Subset(train_eval_dataset, validation_indices)
         validation_loader = DataLoader(validation_dataset, batch_size=batch_size, shuffle=False)
@@ -186,8 +193,9 @@ def main():
         losses.append(running_loss / len(train_loader))
         message = f"Epoch {epoch + 1} Average Loss: {losses[-1]:.4f}"
         if args.tuned:
-            validation_accuracies.append(check_accuracy(validation_loader, model, device))
             epoch_end_learning_rates.append(optimizer.param_groups[0]["lr"])
+        if validation_loader is not None:
+            validation_accuracies.append(check_accuracy(validation_loader, model, device))
             message += f" | Validation Accuracy: {validation_accuracies[-1]:.2f}%"
         print(message, flush=True)
     train_acc = check_accuracy(train_eval_loader, model, device)
@@ -220,6 +228,9 @@ def main():
             "scheduler": type(scheduler).__name__,
             "epoch_end_learning_rates": epoch_end_learning_rates,
             "train_examples": len(train_dataset),
+        })
+    if validation_loader is not None:
+        results.update({
             "validation_examples": len(validation_dataset),
             "validation_split_seed": VALIDATION_SPLIT_SEED,
             "epoch_validation_accuracies": validation_accuracies,
@@ -229,7 +240,7 @@ def main():
         results["random_erasing"] = {"probability": ERASING_PROBABILITY, "scale": ERASING_SCALE}
     if args.seed is not None:
         results["seed"] = args.seed
-    with open(results_dir / f"results_{artifact_name}.json", "w", encoding="utf-8") as handle:
+    with open(results_dir / f"{artifact_name}_metrics.json", "w", encoding="utf-8") as handle:
         json.dump(results, handle, indent=4)
     print(json.dumps(results, indent=4), flush=True)
 
