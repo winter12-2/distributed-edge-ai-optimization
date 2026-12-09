@@ -1,0 +1,31 @@
+{
+  "model": "RungA",
+  "architecture": "Conv1d 9->8 k5 p2, ReLU, MaxPool2, Conv1d 8->16 k5 p2, ReLU, MaxPool2, Flatten 16x32, Linear 512->6",
+  "optimizer": "Adam",
+  "lr": 0.001,
+  "epochs": 5,
+  "batch_size": 64,
+  "loss": "cross_entropy",
+  "checkpoint_rule": "final epoch (epoch 5)",
+  "device": "cpu",
+  "seed": 44,
+  "manifest": "manifests/manifest_seed44.json",
+  "manifest_sha256": "ae831aa1f943a3e30a3322cf11d9664d02c1e03db3c72471399eaf63a89952da",
+  "normalization": "manifests/norm_seed44.json",
+  "n_train_windows": 5969,
+  "n_val_windows": 1383,
+  "params": {
+    "total_params": 4102,
+    "classifier_params": 3078,
+    "classifier_share": 0.750365675280351,
+    "per_layer_params": {
+      "features.0": 368,
+      "features.3": 656,
+      "classifier": 3078
+    }
+  },
+  "reproducibility_check": null,
+  "torch_version": "2.4.1+cpu",
+  "python": "3.8.8",
+  "platform": "Windows-10-10.0.26100-SP0"
+}

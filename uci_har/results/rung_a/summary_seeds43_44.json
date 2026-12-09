@@ -1,0 +1,14 @@
+[
+  {
+    "seed": 43,
+    "val_macro_f1": 0.8542972300969051,
+    "val_accuracy": 0.8516218081435473,
+    "reproducible": null
+  },
+  {
+    "seed": 44,
+    "val_macro_f1": 0.9142009207899378,
+    "val_accuracy": 0.9088937093275488,
+    "reproducible": null
+  }
+]
