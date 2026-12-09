@@ -1,6 +1,7 @@
 """Sample CPU process RAM during inference in a fresh process per checkpoint."""
 
 import argparse
+from collections import OrderedDict
 import gc
 import json
 from pathlib import Path
@@ -16,14 +17,30 @@ def load_model(dataset, checkpoint):
     import torch
     from torch import nn
 
-    from cifar10.baseline_cifar10 import CIFAR10CNN
+    from cifar10.baseline_cifar10 import CIFAR10CNN, CNN as CIFAR10BaselineCNN
     from cifar10.channel_pruning import load_artifact
-    from mnist.baseline_mnist import CNN
+    from mnist.baseline_mnist import CNN as MNISTCNN
 
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     if dataset == "cifar10" and "format" in state:
         return load_artifact(checkpoint)
-    model = CNN(1, 10) if dataset == "mnist" else CIFAR10CNN().to(memory_format=torch.channels_last)
+    if dataset == "mnist":
+        if "fc3.weight" in state or "fc3._packed_params._packed_params" in state:
+            # Match the MNIST analysis notebook's floating-point and INT8 exports.
+            model = nn.Sequential(OrderedDict([
+                ("flatten", nn.Flatten()),
+                ("fc1", nn.Linear(28 * 28, 128)),
+                ("relu1", nn.ReLU()),
+                ("fc2", nn.Linear(128, 64)),
+                ("relu2", nn.ReLU()),
+                ("fc3", nn.Linear(64, 10)),
+            ]))
+        else:
+            model = MNISTCNN(1, 10)
+    elif "conv1.weight" in state:
+        model = CIFAR10BaselineCNN()
+    else:
+        model = CIFAR10CNN().to(memory_format=torch.channels_last)
     if any(key.endswith("._packed_params._packed_params") for key in state):
         model = torch.ao.quantization.quantize_dynamic(model.eval(), {nn.Linear}, dtype=torch.qint8)
     model.load_state_dict(state)
