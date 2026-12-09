@@ -10,10 +10,17 @@ import numpy as np
 
 import har_config as C
 
-SPLIT_COLORS = {"train": "#2a6fdb", "val": "#e08a1e", "test": "#5b5b5b"}
+NAVY = "#123b66"
+NOTEBOOK_BLUE = "#1f77b4"
+LIGHT_BLUE = "#72afd4"
+BLUE_SERIES = (NAVY, NOTEBOOK_BLUE, LIGHT_BLUE)
+BLUE_MARKERS = ("o", "s", "^")
+BLUE_LINES = ("-", "--", "-.")
+ACTIVITY_COLORS = (NAVY, "#a0c8e2", "#235586", "#c7e0ee", NOTEBOOK_BLUE, LIGHT_BLUE)
+SPLIT_COLORS = dict(zip(("train", "val", "test"), BLUE_SERIES))
 SHORT = ["Walk", "Upstairs", "Downstairs", "Sit", "Stand", "Lay"]
 FAST_TRACK_LABELS = {"fp32": "Rung A FP32", "classifier_int8": "Classifier INT8", "rf": "Random forest"}
-FAST_TRACK_COLORS = {"fp32": "#2967a6", "classifier_int8": "#16806b", "rf": "#ad5b24"}
+FAST_TRACK_COLORS = dict(zip(FAST_TRACK_LABELS, BLUE_SERIES))
 
 
 def _save(fig, path):
@@ -48,7 +55,7 @@ def fast_track_figures(rows, detail, sweeps, communication, display_seed, direct
         for true, predicted in np.ndindex(cm.shape):
             count = cm[true, predicted]
             ax.text(predicted, true, str(count), ha="center", va="center", fontsize=8,
-                    color="white" if count > max_count * .55 else "#20252c")
+                    color="white" if count > max_count * .55 else NAVY)
         ax.set(title=FAST_TRACK_LABELS[method], xticks=activity, yticks=activity, yticklabels=SHORT,
                xlabel="Predicted activity")
         ax.set_xticks(activity, SHORT, rotation=45, ha="right")
@@ -62,10 +69,11 @@ def fast_track_figures(rows, detail, sweeps, communication, display_seed, direct
         values = 100 * np.array([row["test_macro_f1"] for row in by_method[method]])
         offset = (i - 1) * .18
         color = FAST_TRACK_COLORS[method]
-        ax.scatter(positions + offset, values, label=FAST_TRACK_LABELS[method], color=color)
+        marker = BLUE_MARKERS[i]
+        ax.scatter(positions + offset, values, label=FAST_TRACK_LABELS[method], color=color, marker=marker)
         ax.errorbar(len(seeds) + offset, values.mean(), yerr=values.std(ddof=1),
-                    fmt="o", capsize=4, color=color)
-    ax.axvline(len(seeds) - .5, color="#aaaaaa", linewidth=1)
+                    fmt=marker, capsize=4, color=color)
+    ax.axvline(len(seeds) - .5, color="#a0c8e2", linewidth=1)
     ax.set(xticks=np.arange(len(seeds) + 1), xticklabels=[*map(str, seeds), "Mean ± SD"],
            ylabel="Official test macro-F1 (%)", xlabel="Training seed", title="Macro-F1 across seeds")
     ax.legend()
@@ -73,11 +81,11 @@ def fast_track_figures(rows, detail, sweeps, communication, display_seed, direct
     _save(fig, directory / "test_macro_f1_by_seed.png")
 
     fig, ax = plt.subplots(figsize=(8, 4.2), layout="constrained")
-    for method in methods:
+    for method, marker in zip(methods, BLUE_MARKERS):
         series = by_method[method]
         ax.scatter([row["serialized_bytes"] / 1024 for row in series],
                    [row["test_macro_f1"] * 100 for row in series],
-                   label=FAST_TRACK_LABELS[method], color=FAST_TRACK_COLORS[method])
+                   label=FAST_TRACK_LABELS[method], color=FAST_TRACK_COLORS[method], marker=marker)
     ax.set(xscale="log", xlabel="Serialized inference artifact (KiB, log scale)",
            ylabel="Official test macro-F1 (%)", title="Model size and accuracy")
     ax.grid(axis="y", alpha=.22)
@@ -101,10 +109,11 @@ def fast_track_figures(rows, detail, sweeps, communication, display_seed, direct
     _save(fig, directory / "host_latency_and_ram.png")
 
     fig, ax = plt.subplots(figsize=(7.5, 4.2), layout="constrained")
-    for seed in seeds:
+    for seed, color, marker, line in zip(seeds, BLUE_SERIES, BLUE_MARKERS, BLUE_LINES):
         series = sorted((row for row in sweeps if row["seed"] == seed), key=lambda row: row["keep_ratio"])
         ax.plot([row["keep_ratio"] * 100 for row in series],
-                [row["val_macro_f1"] * 100 for row in series], marker="o", label=f"Seed {seed}")
+                [row["val_macro_f1"] * 100 for row in series],
+                color=color, marker=marker, linestyle=line, label=f"Seed {seed}")
     ax.set(xticks=[50, 75, 100], xlabel="Second convolution channels kept (%)",
            ylabel="Validation macro-F1 (%)", title="Channel pruning without recovery")
     ax.grid(axis="y", alpha=.22)
@@ -160,16 +169,17 @@ def windows_by_participant(raw: dict, manifest: dict, path) -> None:
     fig, ax = plt.subplots(figsize=(12, 4.5))
     x = np.arange(len(rows))
     bottom = np.zeros(len(rows))
-    cmap = plt.get_cmap("tab10")
     for c in range(C.N_CLASSES):
         vals = np.array([r[1][c] for r in rows])
-        ax.bar(x, vals, 0.8, bottom=bottom, color=cmap(c), label=SHORT[c])
+        ax.bar(x, vals, 0.8, bottom=bottom, color=ACTIVITY_COLORS[c],
+               edgecolor="white", linewidth=.45, label=SHORT[c])
         bottom += vals
     ax.set_xticks(x, [str(r[0]) for r in rows], fontsize=8)
     for tick, r in zip(ax.get_xticklabels(), rows):
-        tick.set_color(SPLIT_COLORS[split_of.get(r[0], "test")])
+        split = split_of[r[0]]
+        tick.set_color("#47769a" if split == "test" else SPLIT_COLORS[split])
         tick.set_fontweight("bold")
-    ax.set_xlabel("Participant ID (label colour: blue = train, orange = validation, grey = test)")
+    ax.set_xlabel("Participant ID (navy = train, blue = validation, muted blue = test)")
     ax.set_ylabel("Windows")
     ax.set_title(f"Windows per participant and activity (seed {manifest['seed']})")
     ax.legend(ncol=6, frameon=False, fontsize=8, loc="upper center",
@@ -191,8 +201,8 @@ def example_windows(raw: dict, path, seed: int = 0) -> None:
         idx = rng.choice(np.flatnonzero(tr["y"] == c))
         for j, (title, sl) in enumerate(groups):
             ax = axes[c, j]
-            for k, axis_name in enumerate("xyz"):
-                ax.plot(t, tr["X"][idx, sl][k], lw=1, label=axis_name)
+            for k, (axis_name, color, line) in enumerate(zip("xyz", BLUE_SERIES, BLUE_LINES)):
+                ax.plot(t, tr["X"][idx, sl][k], lw=1, label=axis_name, color=color, linestyle=line)
             if c == 0:
                 ax.set_title(title)
             if j == 0:
@@ -210,10 +220,10 @@ def training_curves(history: list[dict], path, title: str) -> None:
     # loss and val macro f1 per epoch
     ep = [h["epoch"] for h in history]
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.8))
-    a1.plot(ep, [h["train_loss"] for h in history], "o-", label="train")
-    a1.plot(ep, [h["val_loss"] for h in history], "o-", label="validation")
+    a1.plot(ep, [h["train_loss"] for h in history], "o-", label="train", color=NAVY)
+    a1.plot(ep, [h["val_loss"] for h in history], "s--", label="validation", color=NOTEBOOK_BLUE)
     a1.set_xlabel("Epoch"); a1.set_ylabel("Cross-entropy loss"); a1.legend(frameon=False)
-    a2.plot(ep, [100 * h["val_macro_f1"] for h in history], "o-", color="#e08a1e")
+    a2.plot(ep, [100 * h["val_macro_f1"] for h in history], "s-", color=NOTEBOOK_BLUE)
     a2.set_xlabel("Epoch"); a2.set_ylabel("Validation macro-F1 (%)")
     for a in (a1, a2):
         a.spines[["top", "right"]].set_visible(False)
