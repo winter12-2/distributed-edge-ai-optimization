@@ -17,6 +17,13 @@ def load_model(dataset, checkpoint):
     import torch
     from torch import nn
 
+    if dataset == "uci_har":
+        sys.path.insert(0, str(ROOT / "uci_har"))
+        from har_edge import load_export
+
+        return load_export(checkpoint)
+
+
     from cifar10.baseline_cifar10 import CIFAR10CNN, CNN as CIFAR10BaselineCNN
     from cifar10.channel_pruning import load_artifact
     from mnist.baseline_mnist import CNN as MNISTCNN
@@ -53,7 +60,11 @@ def measure(dataset, checkpoint, iterations, threads):
 
     torch.set_num_threads(threads)
     model = load_model(dataset, checkpoint)
-    shape = (1, 1, 28, 28) if dataset == "mnist" else (1, 3, 32, 32)
+    shape = {
+        "mnist": (1, 1, 28, 28),
+        "cifar10": (1, 3, 32, 32),
+        "uci_har": (1, 9, 128),
+    }[dataset]
     inputs = torch.zeros(shape)
     gc.collect()
     process = psutil.Process()
@@ -102,7 +113,7 @@ def measure(dataset, checkpoint, iterations, threads):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", choices=["mnist", "cifar10"])
+    parser.add_argument("--dataset", choices=["mnist", "cifar10", "uci_har"])
     parser.add_argument("--models-dir", type=Path, help="Measure a specific dataset's checkpoint directory.")
     parser.add_argument("--iterations", type=int, default=500)
     parser.add_argument("--threads", type=int, default=1)
@@ -113,6 +124,8 @@ def main():
         parser.error("--iterations and --threads must be positive.")
     if (args.models_dir or args.worker) and not args.dataset:
         parser.error("--dataset is required for an explicit checkpoint directory.")
+    if args.dataset == "uci_har" and not (args.models_dir or args.worker):
+        parser.error("UCI HAR requires an explicit checkpoint directory.")
     if args.worker:
         print(json.dumps(measure(args.dataset, args.worker, args.iterations, args.threads)))
         return

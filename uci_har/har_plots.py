@@ -12,6 +12,8 @@ import har_config as C
 
 SPLIT_COLORS = {"train": "#2a6fdb", "val": "#e08a1e", "test": "#5b5b5b"}
 SHORT = ["Walk", "Upstairs", "Downstairs", "Sit", "Stand", "Lay"]
+FAST_TRACK_LABELS = {"fp32": "Rung A FP32", "classifier_int8": "Classifier INT8", "rf": "Random forest"}
+FAST_TRACK_COLORS = {"fp32": "#2967a6", "classifier_int8": "#16806b", "rf": "#ad5b24"}
 
 
 def _save(fig, path):
@@ -19,6 +21,103 @@ def _save(fig, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
+
+
+def fast_track_figures(rows, detail, sweeps, communication, display_seed, directory):
+    methods = list(FAST_TRACK_LABELS)
+    seeds = sorted({row["seed"] for row in rows})
+    by_method = {method: [row for row in rows if row["method"] == method] for method in methods}
+    positions = np.arange(len(seeds))
+    activity = np.arange(C.N_CLASSES)
+
+    fig, ax = plt.subplots(figsize=(9, 4.3), layout="constrained")
+    for i, method in enumerate(methods):
+        values = [detail[method]["test"]["per_class_f1"][name] for name in C.CLASS_NAMES]
+        ax.bar(activity + (i - 1) * .25, np.asarray(values) * 100, width=.25,
+               label=FAST_TRACK_LABELS[method], color=FAST_TRACK_COLORS[method])
+    ax.set(xticks=activity, xticklabels=SHORT, ylabel="F1 (%)", ylim=(0, 105),
+           title=f"F1 by activity on the official test split · seed {display_seed}")
+    fig.legend(loc="outside lower center", ncols=len(methods), frameon=False)
+    _save(fig, directory / "test_per_activity_f1.png")
+
+    fig, axes = plt.subplots(1, len(methods), figsize=(12, 4.2), layout="constrained", sharey=True)
+    matrices = [np.asarray(detail[method]["test"]["confusion_matrix"]) for method in methods]
+    max_count = max(cm.max() for cm in matrices)
+    for ax, method, cm in zip(axes, methods, matrices):
+        chart = ax.imshow(cm, cmap="Blues", vmin=0, vmax=max_count)
+        for true, predicted in np.ndindex(cm.shape):
+            count = cm[true, predicted]
+            ax.text(predicted, true, str(count), ha="center", va="center", fontsize=8,
+                    color="white" if count > max_count * .55 else "#20252c")
+        ax.set(title=FAST_TRACK_LABELS[method], xticks=activity, yticks=activity, yticklabels=SHORT,
+               xlabel="Predicted activity")
+        ax.set_xticks(activity, SHORT, rotation=45, ha="right")
+    axes[0].set_ylabel("True activity")
+    fig.colorbar(chart, ax=axes, shrink=.75, label="Windows")
+    fig.suptitle(f"Official test confusion matrices · seed {display_seed}")
+    _save(fig, directory / "test_confusion_matrices.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.2), layout="constrained")
+    for i, method in enumerate(methods):
+        values = 100 * np.array([row["test_macro_f1"] for row in by_method[method]])
+        offset = (i - 1) * .18
+        color = FAST_TRACK_COLORS[method]
+        ax.scatter(positions + offset, values, label=FAST_TRACK_LABELS[method], color=color)
+        ax.errorbar(len(seeds) + offset, values.mean(), yerr=values.std(ddof=1),
+                    fmt="o", capsize=4, color=color)
+    ax.axvline(len(seeds) - .5, color="#aaaaaa", linewidth=1)
+    ax.set(xticks=np.arange(len(seeds) + 1), xticklabels=[*map(str, seeds), "Mean ± SD"],
+           ylabel="Official test macro-F1 (%)", xlabel="Training seed", title="Macro-F1 across seeds")
+    ax.legend()
+    ax.grid(axis="y", alpha=.22)
+    _save(fig, directory / "test_macro_f1_by_seed.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.2), layout="constrained")
+    for method in methods:
+        series = by_method[method]
+        ax.scatter([row["serialized_bytes"] / 1024 for row in series],
+                   [row["test_macro_f1"] * 100 for row in series],
+                   label=FAST_TRACK_LABELS[method], color=FAST_TRACK_COLORS[method])
+    ax.set(xscale="log", xlabel="Serialized inference artifact (KiB, log scale)",
+           ylabel="Official test macro-F1 (%)", title="Model size and accuracy")
+    ax.grid(axis="y", alpha=.22)
+    ax.legend()
+    _save(fig, directory / "size_vs_test_macro_f1.png")
+
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4), layout="constrained")
+    measurements = (
+        ("latency_median_ms", "Median latency", "ms"),
+        ("latency_p95_ms", "p95 latency", "ms"),
+        ("peak_rss_during_inference_mib", "Peak process RAM", "MiB"),
+    )
+    for ax, (key, title, unit) in zip(axes, measurements):
+        for i, method in enumerate(methods[:2]):
+            ax.bar(positions + (i - .5) * .35, [row[key] for row in by_method[method]],
+                   width=.35, label=FAST_TRACK_LABELS[method], color=FAST_TRACK_COLORS[method])
+        ax.set(xticks=positions, xticklabels=seeds, xlabel="Training seed", ylabel=unit, title=title)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncols=2, frameon=False)
+    fig.suptitle("Batch-one inference on the host CPU · one thread")
+    _save(fig, directory / "host_latency_and_ram.png")
+
+    fig, ax = plt.subplots(figsize=(7.5, 4.2), layout="constrained")
+    for seed in seeds:
+        series = sorted((row for row in sweeps if row["seed"] == seed), key=lambda row: row["keep_ratio"])
+        ax.plot([row["keep_ratio"] * 100 for row in series],
+                [row["val_macro_f1"] * 100 for row in series], marker="o", label=f"Seed {seed}")
+    ax.set(xticks=[50, 75, 100], xlabel="Second convolution channels kept (%)",
+           ylabel="Validation macro-F1 (%)", title="Channel pruning without recovery")
+    ax.grid(axis="y", alpha=.22)
+    ax.legend()
+    _save(fig, directory / "pruning_without_recovery.png")
+
+    fig, ax = plt.subplots(figsize=(7, 4.2), layout="constrained")
+    totals = [communication["fp32_bytes_per_round"], communication["int8_bytes_per_round"]]
+    bars = ax.bar(["FP32 updates", "INT8 updates"], totals, color=[FAST_TRACK_COLORS[m] for m in methods[:2]])
+    ax.bar_label(bars, labels=[f"{value:,}" for value in totals], padding=4)
+    ax.set(ylabel="Upload bytes per round", ylim=(0, max(totals) * 1.16),
+           title=f"Estimated upload payload · {communication['uploaders']} participants per round")
+    _save(fig, directory / "estimated_federated_upload.png")
 
 
 def class_counts_by_split(raw: dict, manifest: dict, path) -> None:

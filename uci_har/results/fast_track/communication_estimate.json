@@ -1,0 +1,8 @@
+{
+  "uploaders": 17,
+  "parameters": 4102,
+  "update_tensors": 6,
+  "int8_metadata_bytes_per_uploader": 24,
+  "fp32_bytes_per_round": 278936,
+  "int8_bytes_per_round": 70142
+}

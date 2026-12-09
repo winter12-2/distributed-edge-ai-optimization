@@ -22,7 +22,32 @@ python train_rf.py                                # random forest on the 561 fea
 python summarize.py                               # validation table across seeds
 ```
 
-The test set isn't used yet. We only evaluate on it once at the end, after everything is locked.
+The training scripts use validation data for their metrics. The fast-track runner
+evaluates the official test participants after it locks the model artifacts and
+evaluation settings.
+
+## fast-track evaluation
+
+With trained artifacts from the commands above:
+
+```
+python run_fast_track.py
+```
+
+Use `--baselines-dir` if you trained into a separate directory. The runner expects
+the three split manifests and normalization files, three epoch-5 checkpoints and
+histories, and three trusted random forest files produced by `train_rf.py`.
+
+Results are written to `results/fast_track/`, with figures in
+`figures/fast_track/`. The per-seed CSV records official-test accuracy,
+macro-F1, inference size, and host CPU benchmarks. The detailed JSON includes
+per-activity and per-participant metrics and participant bootstrap intervals.
+The runner reuses saved official-test predictions when the configuration and
+artifact hashes match. Use a separate `--out-dir` and `--fig-dir` for a changed run.
+
+Classifier INT8 leaves both convolutions in FP32. The pruning sweep scores the
+validation participants with no recovery training. The communication estimate
+assumes 17 uploads per round and one four-byte scale per INT8 tensor.
 
 ## files
 
