@@ -1,0 +1,48 @@
+{
+  "dataset_fingerprint": {
+    "test/subject_test.txt": "63b8c577f4a85431c06bd87f6384608c90a9f72f05c7956dd21255dc63515c07",
+    "test/y_test.txt": "2a94cb53ca46b956c1b2aebd4a09a72badd8a8e9ea9cdfe9f31b3306a08666bb",
+    "train/subject_train.txt": "66e1e2fbe9b396fa5155f531dc3348c803f503be663e2318772d49947db9153a",
+    "train/y_train.txt": "415b3357e2e2d5e70a45c781947c6bdd80e0410a579d862eedcd6bbce3c694ef"
+  },
+  "n_test_windows": 2947,
+  "n_train_windows": 5952,
+  "n_val_windows": 1400,
+  "seed": 42,
+  "test_participants": [
+    2,
+    4,
+    9,
+    10,
+    12,
+    13,
+    18,
+    20,
+    24
+  ],
+  "train_participants": [
+    1,
+    5,
+    6,
+    7,
+    8,
+    11,
+    14,
+    15,
+    17,
+    19,
+    21,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "val_participants": [
+    3,
+    16,
+    22,
+    23
+  ]
+}
