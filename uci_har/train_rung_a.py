@@ -54,21 +54,29 @@ def predict(model, X, batch_size=512):
     return logits
 
 
-def train_one(seed: int, split: dict, verbose: bool = True):
+def train_one(seed: int, split: dict, verbose: bool = True, *,
+              model_factory=RungA, recipe=RECIPE):
     # trains one seed, returns the model and the per epoch history
     set_determinism(seed)
     tr, va = split["train"], split["val"]
     ds = TensorDataset(torch.from_numpy(tr["X"]), torch.from_numpy(tr["y"]))
     gen = torch.Generator().manual_seed(seed)
-    loader = DataLoader(ds, batch_size=RECIPE["batch_size"], shuffle=True,
+    loader = DataLoader(ds, batch_size=recipe["batch_size"], shuffle=True,
                         generator=gen, num_workers=0)
 
-    model = RungA()  # weights use the seed set above
-    opt = torch.optim.Adam(model.parameters(), lr=RECIPE["lr"])
-    loss_fn = nn.CrossEntropyLoss()
+    model = model_factory()
+    scheduler = None
+    if recipe["optimizer"] == "AdamW":
+        opt = torch.optim.AdamW(model.parameters(), lr=recipe["max_lr"],
+                                weight_decay=recipe["weight_decay"])
+        scheduler = torch.optim.lr_scheduler.OneCycleLR(
+            opt, max_lr=recipe["max_lr"], epochs=recipe["epochs"], steps_per_epoch=len(loader))
+    else:
+        opt = torch.optim.Adam(model.parameters(), lr=recipe["lr"])
+    loss_fn = nn.CrossEntropyLoss(label_smoothing=recipe.get("label_smoothing", 0.0))
     yv = torch.from_numpy(va["y"])
     history = []
-    for epoch in range(1, RECIPE["epochs"] + 1):
+    for epoch in range(1, recipe["epochs"] + 1):
         model.train()
         t0, total, n = time.time(), 0.0, 0
         for xb, yb in loader:
@@ -76,6 +84,8 @@ def train_one(seed: int, split: dict, verbose: bool = True):
             loss = loss_fn(model(xb), yb)
             loss.backward()
             opt.step()
+            if scheduler is not None:
+                scheduler.step()
             total += loss.item() * len(yb)
             n += len(yb)
         logits = predict(model, va["X"])
@@ -89,6 +99,8 @@ def train_one(seed: int, split: dict, verbose: bool = True):
             "val_accuracy": M.accuracy(va["y"], pred),
             "seconds": time.time() - t0,
         }
+        if scheduler is not None:
+            h.update(updates=scheduler.last_epoch, lr_next=opt.param_groups[0]["lr"])
         history.append(h)
         if verbose:
             print(f"    epoch {epoch}: train loss {h['train_loss']:.4f}  "

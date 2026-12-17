@@ -49,12 +49,61 @@ Classifier INT8 leaves both convolutions in FP32. The pruning sweep scores the
 validation participants with no recovery training. The communication estimate
 assumes 17 uploads per round and one four-byte scale per INT8 tensor.
 
+## Centralized ladder
+
+From this folder, use the prepared manifests, normalization files and existing
+fast-track baseline outputs. The ladder uses the original participant splits
+and keeps its outputs separate. The first command is an optional smoke run.
+
+```powershell
+python train_ladder.py --seeds 42 --candidates B
+python train_ladder.py
+python evaluate_ladder.py
+python evaluate_ladder.py --evaluate
+python -m unittest discover -s tests -v
+```
+
+The trainer checks the saved checkpoint against the original validation logits.
+It reuses completed runs with matching settings and checkpoint hashes. Each run
+has a config, epoch history, validation metrics and a local `model.pt` state dict
+under `results/ladder/<candidate>/seed<seed>/`. Load it with
+`train_ladder.reload_model(folder)` using a pathlib Path. Git excludes weights.
+
+B and C share three padded width-5 convolutions (32, 64, 96 channels), each
+with BatchNorm and ReLU. Two max pools reduce 128 samples to 32 before the
+linear head. B uses A's five-epoch Adam recipe. C uses AdamW with weight decay
+0.05, smoothing 0.1 and OneCycleLR per update over 40 epochs. Both use batches
+of 64, cross-entropy and final-epoch checkpoints.
+
+The evaluator selects between peak rates 0.001 and 0.003 by mean final
+validation macro-F1 over seeds 42, 43 and 44, breaking ties toward 0.001.
+It selects C for compression only if the mean paired C minus B validation gain
+exceeds the sample SD of the three gains. Otherwise it selects B. This is a
+stopping rule. C stays the centralized reference for federated experiments.
+
+The default evaluation command writes `results/ladder/evaluation_lock.json`
+with the decision and hashes. The `--evaluate` flag also scores B and the
+selected C on the official test split, reuses A and forest results, and measures
+host resources. Repeat calls reuse locked predictions and benchmark records.
+Keep the lock together with its cached results.
+
+- [Summary](results/ladder/summary.csv) reports means and sample SDs across seeds.
+  Scores are fractions. Resource columns use mean serialized bytes, median
+  and p95 latency in milliseconds averaged over seeds, and mean peak process
+  RSS in MiB. Forest latency and RAM are unmeasured.
+- [Per-seed scores](results/ladder/per_seed.csv) include activity F1.
+  [Paired differences](results/ladder/paired.csv) use percentage points and
+  95% test intervals from 1,000 matched participant bootstrap samples.
+- [Detailed results](results/ladder/test_details.json) include per-participant
+  scores and confusion counts. [Figures](figures/ladder/) include training
+  curves, mean per-activity F1 and row-normalized confusion matrices.
+
 ## files
 
 - `har_config.py` - seeds, class order, paths
 - `har_data.py` - loading, checks, splits, normalization
 - `har_metrics.py` - macro f1, per class/per person f1, bootstrap
-- `har_model.py` - Rung A
+- `har_model.py` - Rung A and shared B/C CNN
 - `har_plots.py` - plots
 - results go in `results/`, plots in `figures/`
 

@@ -1,0 +1,40 @@
+{
+  "optimizer": "AdamW",
+  "max_lr": 0.003,
+  "epochs": 40,
+  "scheduler": "OneCycleLR per update",
+  "weight_decay": 0.05,
+  "label_smoothing": 0.1,
+  "seed": 44,
+  "model": "WideCNN",
+  "widths": [
+    32,
+    64,
+    96
+  ],
+  "batch_size": 64,
+  "loss": "cross_entropy",
+  "checkpoint": "final epoch",
+  "device": "cpu",
+  "threads": 1,
+  "torch_version": "2.12.0+cpu",
+  "python": "3.14.0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "manifest_sha256": "ae831aa1f943a3e30a3322cf11d9664d02c1e03db3c72471399eaf63a89952da",
+  "normalization_sha256": "3fa29a0d5224eba9dafc48700334c391905dab1979843658bb04149f3c4c0900",
+  "params": {
+    "total_params": 61414,
+    "classifier_params": 18438,
+    "classifier_share": 0.30022470446478,
+    "per_layer_params": {
+      "features.0": 1472,
+      "features.1": 64,
+      "features.4": 10304,
+      "features.5": 128,
+      "features.8": 30816,
+      "features.9": 192,
+      "classifier": 18438
+    }
+  },
+  "checkpoint_sha256": "a0155399929d82edcfc23e574f72a377e29476acff0667b4a4d61e7221eab264"
+}

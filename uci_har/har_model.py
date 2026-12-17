@@ -25,13 +25,33 @@ class RungA(nn.Module):
         return self.classifier(torch.flatten(x, 1))
 
 
+class WideCNN(nn.Module):
+    """Shared architecture for Rungs B and C."""
+
+    def __init__(self, widths=(32, 64, 96)):
+        super().__init__()
+        layers = []
+        inputs = len(C.CHANNELS)
+        for index, width in enumerate(widths):
+            if index:
+                layers.append(nn.MaxPool1d(2))
+            layers.extend([nn.Conv1d(inputs, width, 5, padding=2),
+                           nn.BatchNorm1d(width), nn.ReLU()])
+            inputs = width
+        self.features = nn.Sequential(*layers)
+        self.classifier = nn.Linear(inputs * (C.WINDOW_LEN // 4), C.N_CLASSES)
+
+    def forward(self, x):
+        return self.classifier(self.features(x).flatten(1))
+
+
 def param_report(model: nn.Module) -> dict:
     # counts params total, in the classifier, and per layer
     total = sum(p.numel() for p in model.parameters())
     clf = sum(p.numel() for p in model.classifier.parameters())
     per_layer = {name: sum(p.numel() for p in mod.parameters())
                  for name, mod in model.named_modules()
-                 if isinstance(mod, (nn.Conv1d, nn.Linear))}
+                 if isinstance(mod, (nn.Conv1d, nn.BatchNorm1d, nn.Linear))}
     return {
         "total_params": total,
         "classifier_params": clf,

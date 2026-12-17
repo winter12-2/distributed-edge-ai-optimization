@@ -1,0 +1,17 @@
+{
+  "checkpoint_sha256": "e6fd7d23bff9e60c30c91611af547606e1b7efa1ae5d4ab8c5d059d262299869",
+  "serialized_bytes": 255128,
+  "estimated_macs": 1841152,
+  "per_layer_macs": {
+    "features.0": 184320,
+    "features.4": 655360,
+    "features.8": 983040,
+    "classifier": 18432
+  },
+  "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+  "latency_median_ms": 0.3835,
+  "latency_p95_ms": 0.5066099999999999,
+  "rss_before_inference_mib": 205.9,
+  "peak_rss_during_inference_mib": 207.44,
+  "peak_increase_mib": 1.54
+}

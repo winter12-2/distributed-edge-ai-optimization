@@ -216,6 +216,38 @@ def example_windows(raw: dict, path, seed: int = 0) -> None:
     _save(fig, path)
 
 
+def ladder_figures(details, directory):
+    """Show equal-weight averages across seeds on the same official windows."""
+    labels = {"A": "Rung A", "B": "Rung B", "C": "Rung C", "RF": "Random forest"}
+    fig, axes = plt.subplots(2, 2, figsize=(10, 9), layout="constrained")
+    scores = []
+    for ax, (method, label) in zip(axes.flat, labels.items()):
+        runs = [seed[method] for seed in details.values()]
+        scores.append(np.mean([[r["per_class_f1"][name] for name in C.CLASS_NAMES]
+                               for r in runs], axis=0))
+        matrix = np.mean([r["confusion_matrix"] for r in runs], axis=0)
+        percent = 100 * matrix / matrix.sum(axis=1, keepdims=True)
+        ax.imshow(percent, cmap="Blues", vmin=0, vmax=100)
+        for (row, col), value in np.ndenumerate(percent):
+            ax.text(col, row, f"{value:.1f}", ha="center", va="center", fontsize=9,
+                    color="white" if value > 55 else NAVY)
+        ax.set_xticks(range(C.N_CLASSES), SHORT, rotation=35, ha="right")
+        ax.set_yticks(range(C.N_CLASSES), SHORT)
+        ax.set(title=label, xlabel="Predicted", ylabel="Actual")
+    fig.suptitle("Official test confusion matrices   |   Mean row percentages across seeds")
+    _save(fig, directory / "confusion_matrices.png")
+
+    fig, ax = plt.subplots(figsize=(9, 4.5), layout="constrained")
+    x = np.arange(C.N_CLASSES)
+    for i, (label, values) in enumerate(zip(labels.values(), scores)):
+        ax.bar(x + (i - 1.5) * .2, 100 * values, width=.2, label=label,
+               color=(*BLUE_SERIES, "#b96733")[i])
+    ax.set(xticks=x, xticklabels=SHORT, ylabel="Mean F1 (%)", ylim=(0, 105),
+           title="Official test F1 by activity across seeds")
+    fig.legend(loc="outside lower center", ncols=4, frameon=False)
+    _save(fig, directory / "per_activity_f1.png")
+
+
 def training_curves(history: list[dict], path, title: str) -> None:
     # loss and val macro f1 per epoch
     ep = [h["epoch"] for h in history]
@@ -227,7 +259,7 @@ def training_curves(history: list[dict], path, title: str) -> None:
     a2.set_xlabel("Epoch"); a2.set_ylabel("Validation macro-F1 (%)")
     for a in (a1, a2):
         a.spines[["top", "right"]].set_visible(False)
-        a.set_xticks(ep)
+        a.set_xticks(ep if len(ep) <= 10 else [1, *ep[4::5]])
     fig.suptitle(title)
     fig.tight_layout()
     _save(fig, path)

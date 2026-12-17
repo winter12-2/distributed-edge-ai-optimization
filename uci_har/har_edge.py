@@ -1,4 +1,4 @@
-"""Rung A inference exports, host benchmarks, and channel pruning."""
+"""HAR inference exports, host benchmarks, and Rung A channel pruning."""
 
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from har_model import RungA
+from har_model import RungA, WideCNN
 
 
 def classifier_int8(model, backend):
@@ -20,7 +20,7 @@ def classifier_int8(model, backend):
 
 def load_export(path):
     artifact = torch.load(path, map_location="cpu", weights_only=True)
-    model = RungA().eval()
+    model = WideCNN().eval() if artifact.get("architecture") == "WideCNN" else RungA().eval()
     if artifact["quantized_backend"]:
         model = classifier_int8(model, artifact["quantized_backend"])
     model.load_state_dict(artifact["state_dict"])
@@ -29,7 +29,10 @@ def load_export(path):
 
 def save_export(path, model, backend=None):
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"state_dict": model.state_dict(), "quantized_backend": backend}, path)
+    artifact = {"state_dict": model.state_dict(), "quantized_backend": backend}
+    if isinstance(model, WideCNN):
+        artifact["architecture"] = "WideCNN"
+    torch.save(artifact, path)
 
 
 @torch.inference_mode()
@@ -59,12 +62,14 @@ def prune_second_layer(model, keep, check_inputs):
 
 
 def mac_counts(model, length):
-    first, second = model.features[0], model.features[3]
-    return {
-        "features.0": first.weight.numel() * length,
-        "features.3": second.weight.numel() * (length // 2),
-        "classifier": model.classifier.weight.numel(),
-    }
+    counts = {}
+    for index, layer in enumerate(model.features):
+        if isinstance(layer, nn.Conv1d):
+            counts[f"features.{index}"] = layer.weight.numel() * length
+        elif isinstance(layer, nn.MaxPool1d):
+            length //= layer.stride
+    counts["classifier"] = model.classifier.weight.numel()
+    return counts
 
 
 def upload_estimate(model, uploaders):
