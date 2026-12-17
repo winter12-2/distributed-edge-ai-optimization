@@ -1,5 +1,6 @@
-"""HAR inference exports, host benchmarks, and Rung A channel pruning."""
+"""HAR inference exports, host benchmarks, and physical channel pruning."""
 
+from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
@@ -20,7 +21,10 @@ def classifier_int8(model, backend):
 
 def load_export(path):
     artifact = torch.load(path, map_location="cpu", weights_only=True)
-    model = WideCNN().eval() if artifact.get("architecture") == "WideCNN" else RungA().eval()
+    if artifact.get("architecture") == "WideCNN":
+        model = WideCNN(artifact.get("widths", (32, 64, 96))).eval()
+    else:
+        model = RungA().eval()
     if artifact["quantized_backend"]:
         model = classifier_int8(model, artifact["quantized_backend"])
     model.load_state_dict(artifact["state_dict"])
@@ -32,7 +36,48 @@ def save_export(path, model, backend=None):
     artifact = {"state_dict": model.state_dict(), "quantized_backend": backend}
     if isinstance(model, WideCNN):
         artifact["architecture"] = "WideCNN"
+        widths = [layer.out_channels for layer in model.features if isinstance(layer, nn.Conv1d)]
+        if widths != [32, 64, 96]:
+            artifact["widths"] = widths
     torch.save(artifact, path)
+
+
+@torch.no_grad()
+def prune_wide(model, keep_ratio, check_inputs):
+    """Retain the largest absolute BN scales in each stage, in channel order."""
+    if not 0 < keep_ratio <= 1:
+        raise ValueError("Expected a keep ratio in (0, 1]")
+    masked = deepcopy(model).eval()
+    selected = []
+    for bn in masked.features:
+        if isinstance(bn, nn.BatchNorm1d):
+            count = max(8, round(bn.num_features * keep_ratio))
+            order = bn.weight.abs().argsort(descending=True, stable=True)
+            selected.append(order[:count].sort().values)
+            # Zero both affine terms so discarded channels stay zero after ReLU.
+            bn.weight[order[count:]] = 0
+            bn.bias[order[count:]] = 0
+
+    compact = WideCNN([len(indices) for indices in selected]).eval()
+    inputs = torch.arange(model.features[0].in_channels)
+    stage = 0
+    for source, target in zip(model.features, compact.features, strict=True):
+        if isinstance(source, nn.Conv1d):
+            outputs = selected[stage]
+            target.weight.copy_(source.weight[outputs][:, inputs])
+            target.bias.copy_(source.bias[outputs])
+            inputs = outputs
+        elif isinstance(source, nn.BatchNorm1d):
+            for key, tensor in source.state_dict().items():
+                getattr(target, key).copy_(tensor[inputs] if tensor.ndim else tensor)
+            stage += 1
+    head = model.classifier
+    weights = head.weight.view(head.out_features, len(model.features[-2].weight), -1)
+    compact.classifier.weight.copy_(weights[:, inputs].flatten(1))
+    compact.classifier.bias.copy_(head.bias)
+    expected, actual = masked(check_inputs), compact(check_inputs)
+    torch.testing.assert_close(actual, expected, atol=1e-5, rtol=0)
+    return compact, [indices.tolist() for indices in selected], (actual - expected).abs().max().item()
 
 
 @torch.inference_mode()

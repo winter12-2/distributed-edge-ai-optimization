@@ -248,6 +248,47 @@ def ladder_figures(details, directory):
     _save(fig, directory / "per_activity_f1.png")
 
 
+def compression_figures(summary, curves, ladder_path, directory):
+    import csv
+
+    labels = {"base": "Rung C", "classifier_int8": "Classifier INT8",
+              "dense_continuation": "Dense continuation", "one_shot": "One-shot pruning"}
+    colors = [NAVY, "#7462a8", NOTEBOOK_BLUE, "#b45520", "#597469", "#888888", "#927437"]
+    fig, axes = plt.subplots(1, 3, sharey=True, figsize=(11, 4), layout="constrained")
+    for ax, seed in zip(axes, C.SEEDS):
+        for method, color in zip(("dense_continuation", "one_shot"), colors[2:]):
+            series = [r for r in curves if r["method"] == method and r["seed"] == seed]
+            ax.plot([r["epoch"] for r in series], [100 * r["val_macro_f1"] for r in series],
+                    color=color, label=labels[method], marker="o", markevery=[0, 2, 10, 20],
+                    markersize=4)
+        ax.set(title=f"Seed {seed}", xlabel="Recovery epoch", xticks=[0, 2, 10, 20])
+        ax.grid(axis="y", alpha=.2)
+    axes[0].set_ylabel("Validation macro-F1 (%)")
+    axes[0].legend(frameon=False, fontsize=8)
+    fig.suptitle("Matched recovery from Rung C")
+    _save(fig, directory / "recovery.png")
+
+    with ladder_path.open(newline="") as stream:
+        references = [r for r in csv.DictReader(stream) if r["method"] != "C"]
+    labels.update(A="Rung A", B="Rung B", RF="Random forest")
+    for key, unit, scale, filename in (
+            ("serialized_bytes", "Serialized inference size (KiB, log scale)", 1024, "size"),
+            ("peak_rss_during_inference_mib", "Peak process RSS (MiB)", 1, "ram")):
+        fig, ax = plt.subplots(figsize=(9, 4.6), layout="constrained")
+        for i, row in enumerate(summary + references):
+            if not row[key]:
+                continue
+            ax.scatter(float(row[key]) / scale, 100 * float(row["test_macro_f1"]),
+                       color=colors[i], marker="osD^vPX"[i], s=68, label=labels[row["method"]])
+        if key == "serialized_bytes":
+            ax.set_xscale("log")
+        ax.set(xlabel=unit, ylabel="Mean test macro-F1 (%)",
+               title="UCI HAR   |   Three-seed means")
+        ax.grid(alpha=.2)
+        ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1, .5))
+        _save(fig, directory / f"f1_vs_{filename}.png")
+
+
 def training_curves(history: list[dict], path, title: str) -> None:
     # loss and val macro f1 per epoch
     ep = [h["epoch"] for h in history]

@@ -69,8 +69,12 @@ def train_one(seed: int, split: dict, verbose: bool = True, *,
     if recipe["optimizer"] == "AdamW":
         opt = torch.optim.AdamW(model.parameters(), lr=recipe["max_lr"],
                                 weight_decay=recipe["weight_decay"])
-        scheduler = torch.optim.lr_scheduler.OneCycleLR(
-            opt, max_lr=recipe["max_lr"], epochs=recipe["epochs"], steps_per_epoch=len(loader))
+        if recipe.get("scheduler") == "cosine per epoch":
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+                opt, T_max=recipe["epochs"] - 1, eta_min=recipe["min_lr"])
+        else:
+            scheduler = torch.optim.lr_scheduler.OneCycleLR(
+                opt, max_lr=recipe["max_lr"], epochs=recipe["epochs"], steps_per_epoch=len(loader))
     else:
         opt = torch.optim.Adam(model.parameters(), lr=recipe["lr"])
     loss_fn = nn.CrossEntropyLoss(label_smoothing=recipe.get("label_smoothing", 0.0))
@@ -78,13 +82,14 @@ def train_one(seed: int, split: dict, verbose: bool = True, *,
     history = []
     for epoch in range(1, recipe["epochs"] + 1):
         model.train()
+        epoch_lr = opt.param_groups[0]["lr"]
         t0, total, n = time.time(), 0.0, 0
         for xb, yb in loader:
             opt.zero_grad()
             loss = loss_fn(model(xb), yb)
             loss.backward()
             opt.step()
-            if scheduler is not None:
+            if isinstance(scheduler, torch.optim.lr_scheduler.OneCycleLR):
                 scheduler.step()
             total += loss.item() * len(yb)
             n += len(yb)
@@ -99,7 +104,11 @@ def train_one(seed: int, split: dict, verbose: bool = True, *,
             "val_accuracy": M.accuracy(va["y"], pred),
             "seconds": time.time() - t0,
         }
-        if scheduler is not None:
+        if isinstance(scheduler, torch.optim.lr_scheduler.CosineAnnealingLR):
+            h.update(lr=epoch_lr, updates=epoch * len(loader))
+            if epoch < recipe["epochs"]:
+                scheduler.step()
+        elif scheduler is not None:
             h.update(updates=scheduler.last_epoch, lr_next=opt.param_groups[0]["lr"])
         history.append(h)
         if verbose:

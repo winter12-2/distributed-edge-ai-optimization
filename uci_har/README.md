@@ -98,6 +98,80 @@ Keep the lock together with its cached results.
   scores and confusion counts. [Figures](figures/ladder/) include training
   curves, mean per-activity F1 and row-normalized confusion matrices.
 
+## Matched compression
+
+Use the three locked Rung C checkpoints from the ladder. From this folder run
+
+```powershell
+python train_compression.py
+python evaluate_compression.py
+python evaluate_compression.py --evaluate
+python -m unittest discover -s tests -v
+```
+
+Training checks the split, normalization and source checkpoint hashes. It
+exports four models for each seed in `results/compression/seed<seed>/`.
+
+| Model | Starting point | Comparison |
+|---|---|---|
+| Base | Original Rung C | Reuse official predictions, remeasure host costs |
+| Classifier INT8 | Same checkpoint, dynamic oneDNN linear layer | Base |
+| Dense continuation | Same checkpoint, 20 more epochs | Recovery control |
+| One-shot pruning | Remove channels before 20 more epochs | Dense continuation |
+
+The INT8 export keeps FP32 convolutions. Parameter and MAC counts describe
+the logical network. Serialized bytes include inference metadata. Predictions
+use the ladder batch size of 512. Dynamic activation scales can depend on the
+batch. Timing and RAM use batch size one.
+
+The fixed 62.5% keep ratio leaves 20, 40 and 60 channels. Rank within each
+layer by absolute BatchNorm scale, break ties by index, and slice convolution
+inputs and outputs, BatchNorm state and classifier columns. Compare the compact
+model against zeroed BatchNorm outputs on all validation windows before
+recovery (maximum absolute logit difference 1e-5).
+
+Both recovery runs reset AdamW, use the same seeded batch order, batch size
+64, weight decay 0.05 and label smoothing 0.1. The cosine schedule uses
+0.0005 in epoch 1 and 0.00005 in epoch 20. Only the last epoch is tested.
+The default evaluation command verifies paired update counts and learning
+rates and writes the lock. The evaluation flag scores new exports once and
+reuses cached predictions on subsequent runs. Keep the lock and outputs
+together. The local inference files are excluded from Git.
+
+The benchmark uses one CPU thread, 20 warmups, 100 timed forwards and
+500 forwards per fresh RAM worker. Peak RSS includes the Python runtime.
+The plots use archived ladder references for A and B. The forest has a
+storage measurement only. These host results cannot establish device RAM
+requirements or superiority over a narrower CNN trained from scratch.
+
+The pruning target requires at least 25% savings in both parameters and
+bytes for each seed and a mean paired macro-F1 change of at least -1 point.
+This descriptive threshold does not establish statistical equivalence.
+The classifier-only comparison has no parameter reduction requirement.
+
+Across seeds 42–44, one-shot pruning met the target with 51.55% fewer
+serialized bytes and 53.13% fewer parameters. Mean test macro-F1 was
+92.57% versus 92.33% for matched dense continuation. Paired changes ranged
+from -0.43 to +1.26 points. Peak process RSS changed by only 0.23 MiB.
+Classifier INT8 saved 21.37% in bytes and increased peak RSS by 4.87 MiB
+relative to the original Rung C.
+
+The original seed-42 FP32 timing had a 27.19 ms p95 spike. The independent
+[interleaved check](results/compression/interleaved_latency.csv) rotates
+model order on synthetic inputs with 20 warmups and 100 timed calls per
+model. Run `python evaluate_compression.py --check-latency` to refresh
+only this timing experiment without scoring the test set. INT8 was slower
+than FP32 on all three seeds in that check. Treat absolute timings as
+host-dependent.
+
+- [Summary](results/compression/summary.csv) and [per-seed metrics](results/compression/per_seed.csv)
+  use fractions for scores and savings. Latencies are in ms and RAM in MiB.
+- [Paired differences](results/compression/paired.csv) use percentage points
+  with 95% participant bootstrap intervals for each seed.
+- [Validation recovery](results/compression/recovery.csv) includes epoch zero
+  and all 20 epochs. [Figures](figures/compression/) highlight epochs 2, 10
+  and 20 and compare test macro-F1 against storage and peak RAM.
+
 ## files
 
 - `har_config.py` - seeds, class order, paths

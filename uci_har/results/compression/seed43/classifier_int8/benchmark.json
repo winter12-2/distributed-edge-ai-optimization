@@ -1,0 +1,7 @@
+{
+  "latency_median_ms": 0.4317,
+  "latency_p95_ms": 0.81897,
+  "rss_before_inference_mib": 210.63,
+  "peak_rss_during_inference_mib": 213.66,
+  "peak_increase_mib": 3.04
+}
