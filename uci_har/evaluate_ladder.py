@@ -11,9 +11,8 @@ import har_config as C
 import har_data as D
 import har_edge as E
 import har_metrics as M
-import har_plots as P
 from run_fast_track import BENCHMARK, digest, evaluate_test, read_json, write_csv
-from train_ladder import (FAST, FIG, OUT, RECIPES, ROOT, config, matched_split,
+from train_ladder import (FAST, OUT, RECIPES, ROOT, config, matched_split,
                           reload_model, run_dir)
 
 
@@ -132,7 +131,6 @@ def evaluate(lock, splits):
     write_csv(OUT / "paired.csv", differences)
     M.save_json(OUT / "test_details.json", details)
     summarize(rows, differences)
-    P.ladder_figures(details, FIG)
 
 
 RESOURCE_KEYS = ("val_macro_f1", "total_params", "classifier_share", "estimated_macs",

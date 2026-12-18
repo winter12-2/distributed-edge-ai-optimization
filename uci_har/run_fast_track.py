@@ -16,13 +16,12 @@ import har_config as C
 import har_data as D
 import har_edge as E
 import har_metrics as M
-import har_plots as P
 from har_model import RungA, param_report
 from train_rung_a import predict
 
 METHODS = ("fp32", "classifier_int8", "rf")
 KEEP_CHANNELS = (16, 12, 8)
-DISPLAY_SEED = 42
+REFERENCE_SEED = 42
 BENCHMARK = {"warmup": 20, "timings": 100, "ram_forwards": 500, "threads": 1}
 
 
@@ -150,7 +149,6 @@ def main():
     parser.add_argument("--data-dir", type=Path, default=C.DEFAULT_DATA_DIR)
     parser.add_argument("--baselines-dir", type=Path, default=C.DEFAULT_OUT_DIR)
     parser.add_argument("--out-dir", type=Path, default=C.DEFAULT_OUT_DIR / "fast_track")
-    parser.add_argument("--fig-dir", type=Path, default=C.DEFAULT_FIG_DIR / "fast_track")
     args = parser.parse_args()
 
     torch.set_num_threads(BENCHMARK["threads"])
@@ -173,7 +171,7 @@ def main():
         "sklearn_version": sklearn.__version__,
         "benchmark": BENCHMARK,
         "pruning": {"split": "validation", "rule": "second convolution filter L1", "keep": list(KEEP_CHANNELS)},
-        "display_seed": DISPLAY_SEED,
+        "display_seed": REFERENCE_SEED,
         "runs": {},
     }
 
@@ -203,7 +201,7 @@ def main():
             if method != "rf":
                 stats.update(E.benchmark(paths[method], model, C.WINDOW_LEN, **BENCHMARK))
         sweeps.extend(validation_sweep(models["fp32"], val, seed))
-    communication = E.upload_estimate(RungA(), uploaders=len(runs[DISPLAY_SEED][0]["manifest"]["train_participants"]))
+    communication = E.upload_estimate(RungA(), uploaders=len(runs[REFERENCE_SEED][0]["manifest"]["train_participants"]))
     M.save_json(args.out_dir / "communication_estimate.json", communication)
     M.save_json(args.out_dir / "pruning_validation.json", sweeps)
     write_csv(args.out_dir / "pruning_validation.csv", sweeps)
@@ -235,8 +233,6 @@ def main():
         comparisons[str(seed)] = M.paired_participant_bootstrap(
             test["y"], predictions["classifier_int8"], predictions["fp32"], test["subject"]
         )
-        history = read_json(args.baselines_dir / "rung_a" / f"seed{seed}" / "history.json")
-        P.training_curves(history, args.fig_dir / f"rung_a_curves_seed{seed}.png", f"Rung A, seed {seed}")
 
     write_csv(args.out_dir / "test_summary.csv", rows)
     M.save_json(args.out_dir / "test_details.json", {
@@ -244,12 +240,7 @@ def main():
         "runs": details,
         "int8_minus_fp32_participant_bootstrap": comparisons,
     })
-    manifest = runs[DISPLAY_SEED][0]["manifest"]
-    P.class_counts_by_split(raw, manifest, args.fig_dir / "data_class_counts_by_split.png")
-    P.windows_by_participant(raw, manifest, args.fig_dir / "data_windows_by_participant.png")
-    P.example_windows(raw, args.fig_dir / "data_example_windows.png")
-    P.fast_track_figures(rows, details[str(DISPLAY_SEED)], sweeps, communication, DISPLAY_SEED, args.fig_dir)
-    print(f"Results: {args.out_dir}\nFigures: {args.fig_dir}")
+    print(f"Results: {args.out_dir}")
 
 
 if __name__ == "__main__":

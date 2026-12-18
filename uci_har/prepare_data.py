@@ -4,14 +4,12 @@ from pathlib import Path
 
 import har_config as C
 import har_data as D
-import har_plots as P
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=str(C.DEFAULT_DATA_DIR))
     ap.add_argument("--out-dir", default=str(C.DEFAULT_OUT_DIR))
-    ap.add_argument("--fig-dir", default=str(C.DEFAULT_FIG_DIR))
     ap.add_argument("--seeds", type=int, nargs="+", default=C.SEEDS)
     ap.add_argument("--no-expect-official", action="store_true",
                     help="Skip the official-count check (only for test data).")
@@ -49,13 +47,6 @@ def main():
           f"normalized train channel means ~0: "
           f"{abs(s['train']['X'].mean(axis=(0, 2))).max():.1e}")
 
-    # data plots (using the seed 42 split)
-    fig_dir = Path(args.fig_dir)
-    m0 = D.read_manifest(out, args.seeds[0])
-    P.class_counts_by_split(raw, m0, fig_dir / "data_class_counts_by_split.png")
-    P.windows_by_participant(raw, m0, fig_dir / "data_windows_by_participant.png")
-    P.example_windows(raw, fig_dir / "data_example_windows.png")
-    print(f"  figures written to {fig_dir}")
     print("Step 1 done.")
 
 

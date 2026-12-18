@@ -1,0 +1,23 @@
+dataset,category,protocol,method,reference_protocol,reference,n_runs,metric,reference_pct,score_pct,delta_pp,delta_sd_pp,serialized_bytes_saving_pct,rss_change_mib,parameters_saving_pct,macs_saving_pct,total_mib_saving_pct,upload_mib_saving_pct
+MNIST,classifier,image_sweep,dynamic_int8,image_sweep,baseline,3,accuracy,98.6366667,98.61,-0.0266666667,0.0230940108,57.7751834,,,,,
+MNIST,pruning,image_sweep,structured_pruning_30pct,image_sweep,baseline,3,accuracy,98.6366667,98.5366667,-0.1,0.132287566,-0.213192559,,,,,
+MNIST,profile,ram_profile,dynamic_int8,ram_profile,baseline,1,unscored,,,,,57.7751834,3.95,,,,
+MNIST,profile,ram_profile,structured_pruning_30pct,ram_profile,baseline,1,unscored,,,,,-0.213192559,-0.19,,,,
+CIFAR-10,classifier,image_sweep,dynamic_int8,image_sweep,baseline,3,accuracy,88.6666667,88.6333333,-0.0333333333,0.0577350269,6.43580849,,,,,
+CIFAR-10,pruning,image_sweep,structured_pruning_30pct,image_sweep,baseline,3,accuracy,88.6666667,84.15,-4.51666667,0.31785741,48.4810681,,,,,
+CIFAR-10,profile,ram_profile,dynamic_int8,ram_profile,baseline,1,unscored,,,,,6.43580849,3.36,,,,
+CIFAR-10,profile,ram_profile,structured_pruning_30pct,ram_profile,baseline,1,unscored,,,,,48.4810681,-0.4,,,,
+CIFAR-10,recovery,recovery_20,one_shot,recovery_20,dense_continuation,1,accuracy,88.34,87.82,-0.52,,28.0151533,,28.3879596,18.4009344,,
+UCI HAR,architecture,ladder,B,ladder,A,3,macro_f1,89.1729445,91.2687329,2.09578841,0.496631204,-1220.19664,2.32666667,-1397.17211,-1943.18182,,
+UCI HAR,recipe,ladder,C,ladder,B,3,macro_f1,91.2687329,92.7540422,1.48530926,2.45016016,0,0.336666667,0,0,,
+UCI HAR,classifier,rung_a,classifier_int8,rung_a,fp32,3,macro_f1,89.1729445,89.174718,0.00177346288,0.0568959661,43.7774903,4.58333333,0,0,,
+UCI HAR,classifier,compression,classifier_int8,compression,base,3,macro_f1,92.7540422,92.7890313,0.0349890661,0.0314191058,21.373585,4.87333333,0,0,,
+UCI HAR,recovery,compression,one_shot,compression,dense_continuation,3,macro_f1,92.3281989,92.572967,0.244768114,0.892263498,51.5505942,-0.233333333,53.1279513,58.3565072,,
+MNIST,communication,symmetric_estimate,int8,symmetric_estimate,fp32,1,accuracy,98.42,98.49,0.07,,,,,,74.9985593,
+MNIST,combined,symmetric_estimate,pruned_int8,symmetric_estimate,fp32,1,accuracy,98.42,98.48,0.06,,,,,,79.9083732,
+CIFAR-10,communication,warm_start,noniid_a0.5_hetero_int8,warm_start,noniid_a0.5_hetero,1,accuracy,85.91,85.76,-0.15,,,,,,36.1295357,74.9837255
+CIFAR-10,selection,from_scratch,u3_noniid_hetero_selection,from_scratch,u3_noniid_hetero_fedavg,1,accuracy,38.34,64.93,26.59,,,,,,26.81605,25.898968
+CIFAR-10,centralized_gap,from_scratch,u3_iid_ideal,from_scratch,centralized,1,accuracy,88.82,78.9,-9.92,,,,,,,
+UCI HAR,partition,federated,iid,federated,natural,3,macro_f1,89.4184701,90.4636369,1.04516673,0.559927658,,,,,0,0
+UCI HAR,communication,federated,int8,federated,natural,3,macro_f1,89.4184701,89.4068461,-0.0116240138,0.0201333826,,,,,37.4801793,74.9603586
+UCI HAR,centralized_gap,federated,natural,ladder,C,3,macro_f1,92.7540422,89.4184701,-3.33557206,1.28718254,,,,,,

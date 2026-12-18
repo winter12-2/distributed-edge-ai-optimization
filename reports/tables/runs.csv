@@ -1,0 +1,83 @@
+dataset,protocol,seed,method,accuracy_pct,serialized_bytes,source,peak_rss_mib,rounds,total_mib,upload_mib,download_mib,completion_pct,parameters,macs,latency_median_ms,latency_p95_ms,threads,macro_f1_pct,interleaved_median_ms,interleaved_p95_ms,participant_median_pct,participant_min_pct,metric,score_pct
+CIFAR-10,from_scratch,42,centralized,88.82,,results/followup/federated_s42_r30/centralised_comparison.csv,,,,,,,,,,,,,,,,,accuracy,88.82
+CIFAR-10,from_scratch,42,u3_iid_ideal,78.9,,results/followup/federated_s42_r30/federated_u3_iid_ideal_rounds.csv,,30,398.41,199.203,199.203,100,,,,,,,,,,,accuracy,78.9
+CIFAR-10,from_scratch,42,u3_noniid_hetero_fedavg,38.34,,results/followup/federated_s42_r30/federated_u3_noniid_hetero_fedavg_rounds.csv,,30,383.8,184.595,199.203,10,,,,,,,,,,,accuracy,38.34
+CIFAR-10,from_scratch,42,u3_noniid_hetero_selection,64.93,,results/followup/federated_s42_r30/federated_u3_noniid_hetero_selection_rounds.csv,,30,280.88,136.7868,144.091,65.7,,,,,,,,,,,accuracy,64.93
+CIFAR-10,historical,42,adamw_onecycle_e40_seed42,88.29,,cifar10/results/snapshots/baselines/adamw_onecycle_e40_seed42/baseline_metrics.json,,,,,,,173482,,,,,,,,,,accuracy,88.29
+CIFAR-10,historical,42,adamw_onecycle_e40_seed42_random_erasing,87.8,,cifar10/results/snapshots/baselines/adamw_onecycle_e40_seed42_random_erasing/baseline_metrics.json,,,,,,,173482,,,,,,,,,,accuracy,87.8
+CIFAR-10,historical,42,improved_cnn_adam_e5_seed42,75.87,,cifar10/results/snapshots/baselines/improved_cnn_adam_e5_seed42/baseline_metrics.json,,,,,,,173482,,,,,,,,,,accuracy,75.87
+CIFAR-10,historical,,original_cnn_adam_e5,63.14,,cifar10/results/snapshots/baselines/original_cnn_adam_e5/baseline_metrics.json,,,,,,,11642,,,,,,,,,,accuracy,63.14
+CIFAR-10,image_sweep,42,baseline,88.29,705397,results/followup/seeds/cifar10/seed_42,,,,,,,,,,,,,,,,,accuracy,88.29
+CIFAR-10,image_sweep,43,baseline,88.68,705397,results/followup/seeds/cifar10/seed_43,,,,,,,,,,,,,,,,,accuracy,88.68
+CIFAR-10,image_sweep,44,baseline,89.03,705397,results/followup/seeds/cifar10/seed_44,,,,,,,,,,,,,,,,,accuracy,89.03
+CIFAR-10,image_sweep,42,dynamic_int8,88.19,659999,results/followup/seeds/cifar10/seed_42,,,,,,,,,,,,,,,,,accuracy,88.19
+CIFAR-10,image_sweep,43,dynamic_int8,88.68,659999,results/followup/seeds/cifar10/seed_43,,,,,,,,,,,,,,,,,accuracy,88.68
+CIFAR-10,image_sweep,44,dynamic_int8,89.03,659999,results/followup/seeds/cifar10/seed_44,,,,,,,,,,,,,,,,,accuracy,89.03
+CIFAR-10,image_sweep,42,structured_pruning_30pct,84.13,363413,results/followup/seeds/cifar10/seed_42,,,,,,,,,,,,,,,,,accuracy,84.13
+CIFAR-10,image_sweep,43,structured_pruning_30pct,84.06,363413,results/followup/seeds/cifar10/seed_43,,,,,,,,,,,,,,,,,accuracy,84.06
+CIFAR-10,image_sweep,44,structured_pruning_30pct,84.26,363413,results/followup/seeds/cifar10/seed_44,,,,,,,,,,,,,,,,,accuracy,84.26
+CIFAR-10,ram_profile,,baseline,,705397,results/followup/inference_ram.json#baseline_tuned_model.pt,294.86,,,,,,,,,,,,,,,,unscored,
+CIFAR-10,ram_profile,,dynamic_int8,,659999,results/followup/inference_ram.json#quantized_model.pt,298.22,,,,,,,,,,,,,,,,unscored,
+CIFAR-10,ram_profile,,structured_pruning_30pct,,363413,results/followup/inference_ram.json#pruned_structured_p30.pt,294.46,,,,,,,,,,,,,,,,unscored,
+CIFAR-10,recovery_20,42,dense_continuation,88.34,704533,cifar10/results/pruning/baseline_tuned_model_s42_e20/report.json,,,,,,,173482,14466048,0.51005,0.763,6,,,,,,accuracy,88.34
+CIFAR-10,recovery_20,42,one_shot,87.82,507157,cifar10/results/pruning/baseline_tuned_model_s42_e20/report.json,,,,,,,124234,11804160,0.46095,0.514,6,,,,,,accuracy,87.82
+CIFAR-10,warm_start,42,iid_hetero,87.53,,cifar10/results/federated/federated_iid_hetero_rounds.csv,,10,128.15,61.753,66.401,48,,,,,,,,,,,accuracy,87.53
+CIFAR-10,warm_start,42,iid_ideal,87.77,,cifar10/results/federated/federated_iid_ideal_rounds.csv,,10,132.8,66.401,66.401,100,,,,,,,,,,,accuracy,87.77
+CIFAR-10,warm_start,42,noniid_a0.1_ideal,86.3,,cifar10/results/federated/federated_noniid_a0.1_ideal_rounds.csv,,10,132.8,66.401,66.401,100,,,,,,,,,,,accuracy,86.3
+CIFAR-10,warm_start,42,noniid_a0.5_hetero,85.91,,cifar10/results/federated/federated_noniid_a0.5_hetero_rounds.csv,,10,128.15,61.753,66.401,62,,,,,,,,,,,accuracy,85.91
+CIFAR-10,warm_start,42,noniid_a0.5_hetero_int8,85.76,,cifar10/results/federated/federated_noniid_a0.5_hetero_int8_rounds.csv,,10,81.85,15.4483,66.401,58,,,,,,,,,,,accuracy,85.76
+CIFAR-10,warm_start,42,noniid_a0.5_ideal,86.85,,cifar10/results/federated/federated_noniid_a0.5_ideal_rounds.csv,,10,132.8,66.401,66.401,100,,,,,,,,,,,accuracy,86.85
+MNIST,image_sweep,42,baseline,98.45,39401,results/followup/seeds/mnist/seed_42,,,,,,,,,,,,,,,,,accuracy,98.45
+MNIST,image_sweep,43,baseline,98.79,39401,results/followup/seeds/mnist/seed_43,,,,,,,,,,,,,,,,,accuracy,98.79
+MNIST,image_sweep,44,baseline,98.67,39401,results/followup/seeds/mnist/seed_44,,,,,,,,,,,,,,,,,accuracy,98.67
+MNIST,image_sweep,42,dynamic_int8,98.45,16637,results/followup/seeds/mnist/seed_42,,,,,,,,,,,,,,,,,accuracy,98.45
+MNIST,image_sweep,43,dynamic_int8,98.75,16637,results/followup/seeds/mnist/seed_43,,,,,,,,,,,,,,,,,accuracy,98.75
+MNIST,image_sweep,44,dynamic_int8,98.63,16637,results/followup/seeds/mnist/seed_44,,,,,,,,,,,,,,,,,accuracy,98.63
+MNIST,image_sweep,42,structured_pruning_30pct,98.4,39485,results/followup/seeds/mnist/seed_42,,,,,,,,,,,,,,,,,accuracy,98.4
+MNIST,image_sweep,43,structured_pruning_30pct,98.54,39485,results/followup/seeds/mnist/seed_43,,,,,,,,,,,,,,,,,accuracy,98.54
+MNIST,image_sweep,44,structured_pruning_30pct,98.67,39485,results/followup/seeds/mnist/seed_44,,,,,,,,,,,,,,,,,accuracy,98.67
+MNIST,ram_profile,,baseline,,39401,results/followup/inference_ram.json#baseline_model.pt,292.63,,,,,,,,,,,,,,,,unscored,
+MNIST,ram_profile,,dynamic_int8,,16637,results/followup/inference_ram.json#quantized_model.pt,296.58,,,,,,,,,,,,,,,,unscored,
+MNIST,ram_profile,,structured_pruning_30pct,,39485,results/followup/inference_ram.json#pruned_structured_p30.pt,292.44,,,,,,,,,,,,,,,,unscored,
+MNIST,symmetric_estimate,,fp32,98.42,,mnist/results/federated/communication_by_round.csv,,10,3.4706,,,,,,,,,,,,,,accuracy,98.42
+MNIST,symmetric_estimate,,int8,98.49,,mnist/results/federated/communication_by_round.csv,,10,0.8677,,,,,,,,,,,,,,accuracy,98.49
+MNIST,symmetric_estimate,,pruned_int8,98.48,,mnist/results/federated/communication_by_round.csv,,10,0.6973,,,,,,,,,,,,,,accuracy,98.48
+UCI HAR,compression,42,base,92.3651171,255128,uci_har/results/compression/per_seed.csv,208.4,,,,,,61414,1841152,1.2076,27.193455,1,92.359594,0.3949,0.533525,,,macro_f1,92.359594
+UCI HAR,compression,43,base,90.9060061,255128,uci_har/results/compression/per_seed.csv,208.41,,,,,,61414,1841152,0.44175,0.733475,1,90.8833917,0.29405,0.50328,,,macro_f1,90.8833917
+UCI HAR,compression,44,base,94.9440109,255128,uci_har/results/compression/per_seed.csv,208.59,,,,,,61414,1841152,0.40605,0.573535,1,95.0191409,0.37435,0.51749,,,macro_f1,95.0191409
+UCI HAR,compression,42,classifier_int8,92.4329827,200598,uci_har/results/compression/per_seed.csv,212.88,,,,,,61414,1841152,0.89595,2.84737,1,92.4237654,0.51475,0.80632,,,macro_f1,92.4237654
+UCI HAR,compression,43,classifier_int8,90.9399389,200598,uci_har/results/compression/per_seed.csv,213.66,,,,,,61414,1841152,0.4317,0.81897,1,90.9224566,0.3757,0.65658,,,macro_f1,90.9224566
+UCI HAR,compression,44,classifier_int8,94.9440109,200598,uci_har/results/compression/per_seed.csv,213.48,,,,,,61414,1841152,0.63165,0.97625,1,95.0208719,0.5029,0.743895,,,macro_f1,95.0208719
+UCI HAR,compression,42,dense_continuation,91.7882592,255128,uci_har/results/compression/per_seed.csv,207.98,,,,,,61414,1841152,0.4087,0.619835,1,91.8102698,0.39775,0.547675,,,macro_f1,91.8102698
+UCI HAR,compression,43,dense_continuation,90.2273498,255128,uci_har/results/compression/per_seed.csv,208.22,,,,,,61414,1841152,0.4231,0.77043,1,90.264513,0.29385,0.50074,,,macro_f1,90.264513
+UCI HAR,compression,44,dense_continuation,94.8082796,255128,uci_har/results/compression/per_seed.csv,208.32,,,,,,61414,1841152,0.41195,0.54182,1,94.9098138,0.38765,0.568065,,,macro_f1,94.9098138
+UCI HAR,compression,42,one_shot,93.0098405,123608,uci_har/results/compression/per_seed.csv,207.79,,,,,,28786,766720,0.5182,1.06414,1,93.0669701,0.34815,0.489,,,macro_f1,93.0669701
+UCI HAR,compression,43,one_shot,90.1255514,123608,uci_har/results/compression/per_seed.csv,207.89,,,,,,28786,766720,0.45755,1.01539,1,90.1710323,0.2521,0.441555,,,macro_f1,90.1710323
+UCI HAR,compression,44,one_shot,94.3332202,123608,uci_har/results/compression/per_seed.csv,208.14,,,,,,28786,766720,0.2118,0.359495,1,94.4808986,0.3181,0.474625,,,macro_f1,94.4808986
+UCI HAR,federated,42,iid,90.566678,,uci_har/results/federated/per_seed.csv,,30,240.478821,120.23941,120.23941,100,,,,,,90.5604522,,,96.492102,56.7835542,macro_f1,90.5604522
+UCI HAR,federated,43,iid,89.8201561,,uci_har/results/federated/per_seed.csv,,30,240.478821,120.23941,120.23941,100,,,,,,89.8020583,,,95.4492527,57.1565024,macro_f1,89.8020583
+UCI HAR,federated,44,iid,90.9399389,,uci_har/results/federated/per_seed.csv,,30,240.478821,120.23941,120.23941,100,,,,,,91.0284002,,,95.7068922,67.418091,macro_f1,91.0284002
+UCI HAR,federated,42,int8,88.6664404,,uci_har/results/federated/per_seed.csv,,30,150.346928,30.1075172,120.23941,100,,,,,,88.8651286,,,92.3997277,58.2688519,macro_f1,88.8651286
+UCI HAR,federated,43,int8,88.8700373,,uci_har/results/federated/per_seed.csv,,30,150.346928,30.1075172,120.23941,100,,,,,,88.8925239,,,94.7462084,57.5025268,macro_f1,88.8925239
+UCI HAR,federated,44,int8,90.2612827,,uci_har/results/federated/per_seed.csv,,30,150.346928,30.1075172,120.23941,100,,,,,,90.4628859,,,96.1019146,63.7394151,macro_f1,90.4628859
+UCI HAR,federated,42,natural,88.7003733,,uci_har/results/federated/per_seed.csv,,30,240.478821,120.23941,120.23941,100,,,,,,88.9000006,,,92.3997277,58.2688519,macro_f1,88.9000006
+UCI HAR,federated,43,natural,88.8700373,,uci_har/results/federated/per_seed.csv,,30,240.478821,120.23941,120.23941,100,,,,,,88.8925239,,,94.7462084,57.5025268,macro_f1,88.8925239
+UCI HAR,federated,44,natural,90.2612827,,uci_har/results/federated/per_seed.csv,,30,240.478821,120.23941,120.23941,100,,,,,,90.4628859,,,96.1019146,63.7394151,macro_f1,90.4628859
+UCI HAR,ladder,42,A,89.7522905,19325,uci_har/results/ladder/per_seed.csv,205.3,,,,,,4102,90112,0.0969,0.189195,1,89.7113656,,,,,macro_f1,89.7113656
+UCI HAR,ladder,43,A,89.650492,19325,uci_har/results/ladder/per_seed.csv,205.3,,,,,,4102,90112,0.13065,0.205095,1,89.5149101,,,,,macro_f1,89.5149101
+UCI HAR,ladder,44,A,88.2592467,19325,uci_har/results/ladder/per_seed.csv,205.25,,,,,,4102,90112,0.13335,0.23944,1,88.2925578,,,,,macro_f1,88.2925578
+UCI HAR,ladder,42,B,92.0597218,255128,uci_har/results/ladder/per_seed.csv,207.44,,,,,,61414,1841152,0.3835,0.50661,1,92.049285,,,,,macro_f1,92.049285
+UCI HAR,ladder,43,B,90.9399389,255128,uci_har/results/ladder/per_seed.csv,207.68,,,,,,61414,1841152,0.2468,0.439355,1,91.039442,,,,,macro_f1,91.039442
+UCI HAR,ladder,44,B,90.6345436,255128,uci_har/results/ladder/per_seed.csv,207.71,,,,,,61414,1841152,0.2586,0.44232,1,90.7174718,,,,,macro_f1,90.7174718
+UCI HAR,ladder,42,C,92.3651171,255128,uci_har/results/ladder/per_seed.csv,207.89,,,,,,61414,1841152,0.3321,0.455325,1,92.359594,,,,,macro_f1,92.359594
+UCI HAR,ladder,43,C,90.9060061,255128,uci_har/results/ladder/per_seed.csv,208.05,,,,,,61414,1841152,0.2787,0.43251,1,90.8833917,,,,,macro_f1,90.8833917
+UCI HAR,ladder,44,C,94.9440109,255128,uci_har/results/ladder/per_seed.csv,207.9,,,,,,61414,1841152,0.26345,0.495405,1,95.0191409,,,,,macro_f1,95.0191409
+UCI HAR,ladder,42,RF,90.8381405,4894086,uci_har/results/ladder/per_seed.csv,,,,,,,,,,,,90.5644164,,,,,macro_f1,90.5644164
+UCI HAR,ladder,43,RF,85.5446216,4820399,uci_har/results/ladder/per_seed.csv,,,,,,,,,,,,85.2523975,,,,,macro_f1,85.2523975
+UCI HAR,ladder,44,RF,89.4468951,4729428,uci_har/results/ladder/per_seed.csv,,,,,,,,,,,,89.2671035,,,,,macro_f1,89.2671035
+UCI HAR,rung_a,42,classifier_int8,89.7862233,10865,uci_har/results/fast_track/test_summary.csv,210.09,,,,,,4102,90112,0.261,0.374185,1,89.7469772,,,,,macro_f1,89.7469772
+UCI HAR,rung_a,43,classifier_int8,89.6844248,10865,uci_har/results/fast_track/test_summary.csv,210.38,,,,,,4102,90112,0.2827,0.4205,1,89.5485333,,,,,macro_f1,89.5485333
+UCI HAR,rung_a,44,classifier_int8,88.1913811,10865,uci_har/results/fast_track/test_summary.csv,209.13,,,,,,4102,90112,0.2318,0.355525,1,88.2286435,,,,,macro_f1,88.2286435
+UCI HAR,rung_a,42,fp32,89.7522905,19325,uci_har/results/fast_track/test_summary.csv,205.3,,,,,,4102,90112,0.0969,0.189195,1,89.7113656,,,,,macro_f1,89.7113656
+UCI HAR,rung_a,43,fp32,89.650492,19325,uci_har/results/fast_track/test_summary.csv,205.3,,,,,,4102,90112,0.13065,0.205095,1,89.5149101,,,,,macro_f1,89.5149101
+UCI HAR,rung_a,44,fp32,88.2592467,19325,uci_har/results/fast_track/test_summary.csv,205.25,,,,,,4102,90112,0.13335,0.23944,1,88.2925578,,,,,macro_f1,88.2925578

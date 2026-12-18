@@ -13,7 +13,7 @@ import har_data as D
 import har_edge as E
 import har_metrics as M
 from run_fast_track import BENCHMARK, digest, evaluate_test, read_json, write_csv
-from train_compression import (BASE, DENSE, FIG, INT8, LADDER, METHODS, OUT, PRUNED,
+from train_compression import (BASE, DENSE, INT8, LADDER, METHODS, OUT, PRUNED,
                                RECOVERY, matched_split, settings, verify)
 
 PAIRS = ((INT8, BASE), (PRUNED, DENSE))
@@ -69,7 +69,7 @@ def lock_runs(splits):
     else:
         M.save_json(path, lock)
     write_csv(OUT / "recovery.csv", curves)
-    return lock, curves
+    return lock
 
 
 def paired_row(seed, method, reference, test, predictions, stats):
@@ -106,7 +106,7 @@ def summarize(rows, pairs, lock):
     return summary
 
 
-def evaluate(splits, lock, curves):
+def evaluate(splits, lock):
     rows, pairs, details = [], [], {}
     ladder = read_json(LADDER / "test_details.json")
     for seed, split in splits.items():
@@ -148,8 +148,6 @@ def evaluate(splits, lock, curves):
     write_csv(OUT / "paired.csv", pairs)
     write_csv(OUT / "summary.csv", summary)
     M.save_json(OUT / "test_details.json", details)
-    from har_plots import compression_figures
-    compression_figures(summary, curves, LADDER / "summary.csv", FIG)
 
 
 @torch.inference_mode()
@@ -185,8 +183,8 @@ if __name__ == "__main__":
     raw = D.load_raw()
     D.verify_dataset(raw)
     splits = {seed: matched_split(raw, seed) for seed in C.SEEDS}
-    lock, curves = lock_runs(splits)
+    lock = lock_runs(splits)
     if args.evaluate:
-        evaluate(splits, lock, curves)
+        evaluate(splits, lock)
     if args.check_latency:
         interleaved_latency(lock)

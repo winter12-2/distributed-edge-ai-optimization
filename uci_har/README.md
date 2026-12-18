@@ -5,7 +5,7 @@ UCI HAR version of the project: participant splits, the evaluator, Rung A (small
 ## setup
 
 ```
-pip install torch numpy scikit-learn matplotlib
+pip install torch numpy scikit-learn
 python download_data.py
 ```
 
@@ -14,7 +14,7 @@ If the download fails, get the zip from the [UCI page](https://archive.ics.uci.e
 ## running it
 
 ```
-python prepare_data.py                            # checks the data, makes splits for seeds 42/43/44, data plots
+python prepare_data.py                            # checks the data and makes splits for seeds 42/43/44
 python smoke_test.py                              # quick check that loader, model and metrics work
 python train_rung_a.py --seeds 42 --check-repro   # trains seed 42 twice to make sure it's reproducible
 python train_rung_a.py --seeds 43 44
@@ -26,6 +26,28 @@ The training scripts use validation data for their metrics. The fast-track runne
 evaluates the official test participants after it locks the model artifacts and
 evaluation settings.
 
+## Generating figures separately
+
+Data preparation, training and evaluation save results without importing
+Matplotlib. Run the figure command from `uci_har/` whenever you need PNGs.
+It reads saved results without loading model checkpoints or scoring test data.
+
+```powershell
+pip install matplotlib
+python create_figures.py                          # all figures for a completed study
+python create_figures.py --only data               # after data preparation
+python create_figures.py --only rung_a --seeds 42  # after one baseline run
+python create_figures.py --only ladder_curves      # before ladder test evaluation
+python create_figures.py --only ladder fast_track compression federated
+```
+
+Only `data` reads the raw dataset. It uses the first requested seed for split
+plots. The `data` and `rung_a` groups also produce their copies in
+`figures/fast_track/`. The `ladder` group draws the confusion matrices and
+activity scores. Compression plots use the saved ladder summary for comparison.
+Use `--results-dir` and `--fig-dir` to change the input and output roots.
+For individual experiment directories use `--fast-dir` or `--fed-dir`.
+
 ## fast-track evaluation
 
 With trained artifacts from the commands above:
@@ -35,15 +57,14 @@ python run_fast_track.py
 ```
 
 Use `--baselines-dir` if you trained into a separate directory. The runner expects
-the three split manifests and normalization files, three epoch-5 checkpoints and
-histories, and three trusted random forest files produced by `train_rf.py`.
+the three split manifests and normalization files, three epoch-5 checkpoints
+and three trusted random forest files produced by `train_rf.py`.
 
-Results are written to `results/fast_track/`, with figures in
-`figures/fast_track/`. The per-seed CSV records official-test accuracy,
+Results are written to `results/fast_track/`. The per-seed CSV records official-test accuracy,
 macro-F1, inference size, and host CPU benchmarks. The detailed JSON includes
 per-activity and per-participant metrics and participant bootstrap intervals.
 The runner reuses saved official-test predictions when the configuration and
-artifact hashes match. Use a separate `--out-dir` and `--fig-dir` for a changed run.
+artifact hashes match. Use a separate `--out-dir` for a changed run.
 
 Classifier INT8 leaves both convolutions in FP32. The pruning sweep scores the
 validation participants with no recovery training. The communication estimate
@@ -179,10 +200,9 @@ participants stay on the server and the 9 test participants are only scored once
 per locked configuration. All runs train the shared B/C architecture from scratch.
 
 ```powershell
-python federated_har.py --quick          # 2 rounds, seed 42, writes to results/federated_quick/
-python federated_har.py --phase lr       # natural clients, lr 0.01 and 0.03, validation only
-python federated_har.py --phase final    # locks the lr, runs all three experiments, scores test
-python federated_har.py --phase plot     # convergence and communication figures
+python federated_har.py --phase lr                  # natural clients, lr 0.01 and 0.03, validation only
+python federated_har.py --phase final               # locks the lr, runs all three experiments, scores test
+python create_figures.py --only federated           # convergence and communication figures
 ```
 
 | Experiment | Clients | Upload | Download |
@@ -192,13 +212,8 @@ python federated_har.py --phase plot     # convergence and communication figures
 | INT8 | One participant per client | INT8 deltas | FP32 |
 
 All 17 clients take part every round for 30 rounds, with one local epoch of SGD
-(momentum 0.9, batch 64) and sample-weighted FedAvg. BatchNorm running statistics
-are averaged with the same weights as the parameters and `num_batches_tracked`
-takes the maximum. INT8 uploads use symmetric per-tensor quantization of every
-floating-point delta, with one four-byte scale per tensor and integer buffers
-counted in the payload. The learning rate is selected by mean final validation
-macro-F1 of the natural runs (0.01 was selected over 0.03), then written to
-`results/federated/evaluation_lock.json` before the test split is scored.
+(momentum 0.9, batch 64) and sample-weighted FedAvg. The learning rate 0.01 was
+selected over 0.03 on validation before the test split was scored.
 
 Across seeds 42–44, natural clients reached 89.42% ± 0.90% test macro-F1,
 3.33 points below centralized Rung C. The IID control reached 90.46% ± 0.62%,
@@ -213,6 +228,54 @@ traffic by 37.5%. Device tiers and dropouts are not simulated here.
   test participant over seeds. Each run folder holds its config, round history,
   client window and activity counts, and test predictions. [Figures](figures/federated/)
   show validation convergence and communication.
+
+### Federated reproducibility
+
+From `uci_har/`, audit the published 30-round results with the prepared dataset
+and original manifests. This command is read-only for the experiment outputs.
+
+```powershell
+python federated_har.py --phase verify
+python -m unittest discover -s tests -v
+```
+
+The published lock predates checkpoint hashes. Verification checks the saved
+configurations, participant and label order, round histories, payload totals,
+metrics and participant bootstrap intervals against the prediction CSVs. It
+cannot authenticate the original weights. The runner refuses to replace that
+lock. Preserve the published files together.
+
+For a new run choose a fresh directory. Use the same options across phases.
+
+```powershell
+python federated_har.py --phase lr --out-dir results/fed_repeat
+python federated_har.py --phase final --out-dir results/fed_repeat
+python create_figures.py --only federated --fed-dir results/fed_repeat --fig-dir figures/repeat
+```
+
+The final phase writes `per_seed.csv`, `summary.csv` and `per_participant.csv`.
+The separate figure command above writes to `figures/repeat/federated/`.
+
+The search compares natural FP32 learning rates 0.01 and 0.03 by mean last-round
+validation macro-F1 over seeds 42–44. Ties favor the first supplied rate.
+The final phase checks the selected trials, reuses their weights and trains
+IID FP32 and natural INT8 from the same seeded initialization. Each round
+assumes all 17 clients participate. Local SGD resets momentum state at each
+client call. FedAvg weights floating deltas, including BatchNorm running
+statistics, by sample count and takes the maximum batch counter.
+
+Uploads include a four-byte scale per quantized floating tensor. Integer
+buffers keep their original width. Downloads remain FP32. New CSVs label
+simulated payloads in MiB (2²⁰ bytes). The published `_MB` columns also use
+this divisor. The final table generator accepts either spelling.
+
+The versioned lock binds settings, normalized split data, configurations and
+checkpoint hashes before test inference. Repeating the final command checks
+the saved files and reuses matching predictions. Keep the local `model.pt`
+files and original environment for this replay. If validation fails, restore
+the matching files or start in another directory. Avoid removing a lock to
+force reuse. The optional `--quick` run uses two rounds and seed 42, including
+test scoring, so keep it separate from the main study.
 
 ## Final tables
 
@@ -230,7 +293,8 @@ Reads the ladder, compression and federated summaries and writes
 - `har_data.py` - loading, checks, splits, normalization
 - `har_metrics.py` - macro f1, per class/per person f1, bootstrap
 - `har_model.py` - Rung A and shared B/C CNN
-- `har_plots.py` - plots
+- `create_figures.py` - standalone command for rendering saved results
+- `har_plots.py` - Matplotlib chart definitions and styling
 - `federated_har.py` - federated learning (natural, iid, int8 uploads)
 - `make_final_tables.py` - master results and claims table
 - results go in `results/`, plots in `figures/`

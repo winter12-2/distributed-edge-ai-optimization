@@ -26,6 +26,7 @@ def main():
     ladder = pd.read_csv(RES / "ladder" / "summary.csv")
     comp = pd.read_csv(RES / "compression" / "summary.csv")
     fed = pd.read_csv(RES / "federated" / "summary.csv")
+    fed.columns = [name.replace("_MB", "_MiB") for name in fed.columns]
     OUT.mkdir(parents=True, exist_ok=True)
 
     # master table, one row per method
@@ -45,7 +46,7 @@ def main():
     for _, r in fed.iterrows():
         rows.append({"stage": "federated", "method": f"fedavg {r['experiment']}",
                      "test_macro_f1": r["test_macro_f1_mean"], "test_macro_f1_sd": r["test_macro_f1_sd"],
-                     "upload_mb": r["upload_MB"], "download_mb": r["download_MB"], "total_mb": r["total_MB"]})
+                     "upload_mib": r["upload_MiB"], "download_mib": r["download_MiB"], "total_mib": r["total_MiB"]})
     master = pd.DataFrame(rows)
     rung_c = pct(ladder.loc[ladder["method"] == "C", "test_macro_f1"].iloc[0])
     master.loc[master["stage"] == "federated", "gap_to_rung_c"] = \
@@ -89,10 +90,10 @@ def main():
 
     nat = fed[fed["experiment"] == "natural"].iloc[0]
     i8 = fed[fed["experiment"] == "int8"].iloc[0]
-    up_save = (1 - i8["upload_MB"] / nat["upload_MB"]) * 100
-    tot_save = (1 - i8["total_MB"] / nat["total_MB"]) * 100
+    up_save = (1 - i8["upload_MiB"] / nat["upload_MiB"]) * 100
+    tot_save = (1 - i8["total_MiB"] / nat["total_MiB"]) * 100
     claims.append({"claim": "int8 uploads reduce communication",
-                   "evidence": "measured payload bytes, natural fp32 vs int8 uploads",
+                   "evidence": "simulated payload bytes, natural fp32 vs int8 uploads",
                    "result": f"upload {up_save:.1f}% less, total {tot_save:.1f}% less, "
                              f"f1 {i8['paired_diff_vs_natural_mean']:+.2f} pp",
                    "uncertainty": f"f1 sd {i8['paired_diff_vs_natural_sd']:.2f} pp",

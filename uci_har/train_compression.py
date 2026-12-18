@@ -14,7 +14,6 @@ from train_ladder import OUT as LADDER, matched_split, reload_model, run_dir
 from train_rung_a import predict, set_determinism, train_one
 
 OUT = C.DEFAULT_OUT_DIR / "compression"
-FIG = C.DEFAULT_FIG_DIR / "compression"
 BASE = "base"
 INT8 = "classifier_int8"
 DENSE = "dense_continuation"

@@ -29,6 +29,11 @@ def main(argv=None):
     benchmarks = commands.add_parser("benchmarks", help="Report multi-seed accuracy, inference RAM, and the pilot.")
     add_directory_options(benchmarks)
     benchmarks.add_argument("--federated-dir", type=Path, help="Directory containing the full-data pilot's results.")
+    cross_dataset = commands.add_parser("cross-dataset", help="Consolidate saved MNIST, CIFAR-10 and UCI HAR experiments.")
+    cross_dataset.add_argument("--output-dir", type=Path, default=ROOT / "reports",
+                               help="Parent directory for figures/ and tables/ (default: reports/).")
+    cross_dataset.add_argument("--refresh-images", action="store_true",
+                               help="Rebuild the image snapshot from local logs and model file sizes.")
     args = parser.parse_args(argv)
     if args.report == "dataset" and args.federated and args.dataset != "cifar10":
         dataset.error("--federated is available for CIFAR-10.")
@@ -39,7 +44,11 @@ def main(argv=None):
 
     matplotlib.use("Agg")
 
-    if args.report == "dataset":
+    if args.report == "cross-dataset":
+        from reporting.cross_dataset_report import report_cross_dataset
+
+        report_cross_dataset(ROOT, args.output_dir, args.refresh_images)
+    elif args.report == "dataset":
         from reporting.dataset import report_dataset
 
         results = args.results_dir or ROOT / args.dataset / "results"
