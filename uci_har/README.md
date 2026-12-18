@@ -1,6 +1,6 @@
 # uci har
 
-UCI HAR version of the project: participant splits, the evaluator, Rung A (small Conv1d) and a random forest baseline. Run everything from inside this folder.
+UCI HAR version of the project: participant splits, the evaluator, Rung A (small Conv1d), a random forest baseline, the centralized ladder, matched compression and federated learning. Run everything from inside this folder.
 
 ## setup
 
@@ -172,6 +172,58 @@ host-dependent.
   and all 20 epochs. [Figures](figures/compression/) highlight epochs 2, 10
   and 20 and compare test macro-F1 against storage and peak RAM.
 
+## Federated learning
+
+Each of the 17 training participants of a seed is one client. The 4 validation
+participants stay on the server and the 9 test participants are only scored once
+per locked configuration. All runs train the shared B/C architecture from scratch.
+
+```powershell
+python federated_har.py --quick          # 2 rounds, seed 42, writes to results/federated_quick/
+python federated_har.py --phase lr       # natural clients, lr 0.01 and 0.03, validation only
+python federated_har.py --phase final    # locks the lr, runs all three experiments, scores test
+python federated_har.py --phase plot     # convergence and communication figures
+```
+
+| Experiment | Clients | Upload | Download |
+|---|---|---|---|
+| Natural | One participant per client | FP32 | FP32 |
+| IID | Same windows shuffled into 17 clients | FP32 | FP32 |
+| INT8 | One participant per client | INT8 deltas | FP32 |
+
+All 17 clients take part every round for 30 rounds, with one local epoch of SGD
+(momentum 0.9, batch 64) and sample-weighted FedAvg. BatchNorm running statistics
+are averaged with the same weights as the parameters and `num_batches_tracked`
+takes the maximum. INT8 uploads use symmetric per-tensor quantization of every
+floating-point delta, with one four-byte scale per tensor and integer buffers
+counted in the payload. The learning rate is selected by mean final validation
+macro-F1 of the natural runs (0.01 was selected over 0.03), then written to
+`results/federated/evaluation_lock.json` before the test split is scored.
+
+Across seeds 42–44, natural clients reached 89.42% ± 0.90% test macro-F1,
+3.33 points below centralized Rung C. The IID control reached 90.46% ± 0.62%,
+a paired gain of 1.05 points over natural clients. INT8 uploads matched FP32
+(89.41% ± 0.91%) while cutting uploads by 75% (120.24 to 30.11 MiB) and total
+traffic by 37.5%. Device tiers and dropouts are not simulated here.
+
+- [Summary](results/federated/summary.csv) and [per-seed results](results/federated/per_seed.csv)
+  report test macro-F1 in percent, paired differences against natural clients,
+  and upload, download and total MiB.
+- [Per-participant scores](results/federated/per_participant.csv) average each
+  test participant over seeds. Each run folder holds its config, round history,
+  client window and activity counts, and test predictions. [Figures](figures/federated/)
+  show validation convergence and communication.
+
+## Final tables
+
+```powershell
+python make_final_tables.py
+```
+
+Reads the ladder, compression and federated summaries and writes
+[master results](results/final/master_results.csv) and a
+[claims table](results/final/claims_table.csv). No training is run.
+
 ## files
 
 - `har_config.py` - seeds, class order, paths
@@ -179,6 +231,8 @@ host-dependent.
 - `har_metrics.py` - macro f1, per class/per person f1, bootstrap
 - `har_model.py` - Rung A and shared B/C CNN
 - `har_plots.py` - plots
+- `federated_har.py` - federated learning (natural, iid, int8 uploads)
+- `make_final_tables.py` - master results and claims table
 - results go in `results/`, plots in `figures/`
 
 ## notes
@@ -186,3 +240,4 @@ host-dependent.
 - Splits are by participant (4 of the 21 train people are validation), so no person is in more than one split.
 - Normalization only uses the training people.
 - The 561 features come pre-scaled by the dataset authors over the whole dataset, so mention that as a limitation.
+- Federated clients are idealized (all 17 finish every round), and communication is counted from payload size, not real network traffic.
