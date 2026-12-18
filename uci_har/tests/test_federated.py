@@ -65,7 +65,6 @@ class FederatedReplayTests(unittest.TestCase):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
         self.root = Path(tmp)
         self.enterContext(patch.object(fed, "FED_DIR", self.root))
-        self.enterContext(patch.object(fed, "FIG_DIR", self.root / "figures"))
         threads = torch.get_num_threads()
         self.addCleanup(torch.set_num_threads, threads)
         torch.set_num_threads(1)
@@ -95,6 +94,8 @@ class FederatedReplayTests(unittest.TestCase):
             return original(*args, **kwargs)
         with patch.object(fed, "test_eval", side_effect=check_lock):
             fed.phase_final(self.args, None)
+        self.assertTrue((self.root / "per_participant.csv").is_file())
+        self.assertFalse(list(self.root.rglob("*.png")))
         hashes = fed.read_json(self.lock)["runs"]
         self.assertEqual(hashes["natural/42"]["checkpoint_sha256"], fed.digest(source / "model.pt"))
         before = self.lock.read_bytes()

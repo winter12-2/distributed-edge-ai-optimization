@@ -18,3 +18,4 @@ __pycache__/
 uci_har/data/
 !uci_har/results/
 uci_har/results/rf/*/model.pkl
+/Report_Planning/

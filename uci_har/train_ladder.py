@@ -7,14 +7,12 @@ import torch
 import har_config as C
 import har_data as D
 import har_metrics as M
-import har_plots as P
 from har_model import WideCNN, param_report
 from run_fast_track import digest, read_json, write_csv
 from train_rung_a import predict, train_one
 
 ROOT = C.DEFAULT_OUT_DIR
 OUT = ROOT / "ladder"
-FIG = C.DEFAULT_FIG_DIR / "ladder"
 FAST = ROOT / "fast_track"
 RATES = (0.001, 0.003)
 RECIPES = {"B": dict(optimizer="Adam", lr=0.001, epochs=5)}
@@ -81,8 +79,6 @@ def train(candidate, seed, split):
         raise ValueError("Checkpoint differs from final epoch")
     M.save_json(folder / "val_metrics.json", metrics)
     write_csv(folder / "history.csv", history)
-    P.training_curves(history, FIG / f"{candidate}_seed{seed}.png",
-                      f"UCI HAR   |   {candidate.replace('_', ' peak LR ')}   |   seed {seed}")
     M.save_json(record, dict(**cfg, params=param_report(model), checkpoint_sha256=digest(checkpoint)))
     print(f"Reload verified, validation macro-F1 {metrics['macro_f1']:.4%}, "
           f"{sum(h['seconds'] for h in history):.1f}s", flush=True)

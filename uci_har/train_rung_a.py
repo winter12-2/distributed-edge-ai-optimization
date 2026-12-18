@@ -19,7 +19,6 @@ from torch.utils.data import DataLoader, TensorDataset
 import har_config as C
 import har_data as D
 import har_metrics as M
-import har_plots as P
 from har_model import RungA, param_report
 
 RECIPE = {
@@ -128,7 +127,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=str(C.DEFAULT_DATA_DIR))
     ap.add_argument("--out-dir", default=str(C.DEFAULT_OUT_DIR))
-    ap.add_argument("--fig-dir", default=str(C.DEFAULT_FIG_DIR))
     ap.add_argument("--seeds", type=int, nargs="+", default=C.SEEDS)
     ap.add_argument("--check-repro", action="store_true",
                     help="Train each seed twice and confirm identical weights.")
@@ -186,7 +184,7 @@ def main():
             w.writeheader()
             w.writerows(history)
 
-        # final val metrics, predictions and curves
+        # final val metrics and predictions
         logits = predict(model, split["val"]["X"])
         prob = torch.softmax(logits, 1).numpy()
         pred = prob.argmax(1)
@@ -194,8 +192,6 @@ def main():
         M.save_json(run_dir / "val_metrics.json", ev)
         M.save_predictions(run_dir / "val_predictions.csv", split["val"]["y"], pred,
                            split["val"]["subject"], prob)
-        P.training_curves(history, Path(args.fig_dir) / f"rung_a_curves_seed{seed}.png",
-                          f"Rung A, seed {seed} (validation participants {m['val_participants']})")
         print(f"    params {params['total_params']} "
               f"(classifier {params['classifier_params']}, "
               f"{100 * params['classifier_share']:.1f}%), "

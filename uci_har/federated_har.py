@@ -20,7 +20,6 @@ from har_metrics import evaluate, load_predictions, participant_bootstrap, save_
 from har_model import WideCNN, param_report
 
 FED_DIR = C.DEFAULT_OUT_DIR / "federated"
-FIG_DIR = C.DEFAULT_FIG_DIR / "federated"
 EXPERIMENTS = ["natural", "iid", "int8"]
 
 
@@ -472,80 +471,29 @@ def phase_final(args, raw):
     for s in summary:
         print(f"  {s['experiment']:<8} {s['test_macro_f1_mean']:6.2f} ± {s['test_macro_f1_sd']:.2f}   "
               f"upload {s['upload_MiB']:.2f} MiB   total {s['total_MiB']:.2f} MiB")
-    print(f"Saved per_seed.csv and summary.csv in {FED_DIR}")
+    write_participant_table(lock)
+    print(f"Saved per_seed.csv, summary.csv and per_participant.csv in {FED_DIR}")
 
 
-def phase_plot(args):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    lock = read_json(FED_DIR / "evaluation_lock.json")
-    colors = {"natural": "#2a78d6", "iid": "#eb6834", "int8": "#1baf7a"}
-    labels = {"natural": "Natural (1 participant = 1 client)", "iid": "IID control",
-              "int8": "Natural + INT8 uploads"}
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-
-    # convergence, mean val macro f1 per round, band = min to max over seeds
-    fig, ax = plt.subplots(figsize=(8, 5))
-    for exp in EXPERIMENTS:
-        hs = []
-        for seed in lock["seeds"]:
-            with (FED_DIR / exp / f"seed{seed}" / "history.csv").open(encoding="utf-8") as stream:
-                hs.append([float(row["val_macro_f1"]) for row in csv.DictReader(stream)])
-        a = np.vstack(hs) * 100
-        r = np.arange(1, a.shape[1] + 1)
-        ax.plot(r, a.mean(0), color=colors[exp], lw=2, label=labels[exp],
-                ls="--" if exp == "int8" else "-")
-        ax.fill_between(r, a.min(0), a.max(0), color=colors[exp], alpha=0.15, lw=0)
-    ax.set_xlabel("Federated round")
-    ax.set_ylabel("Validation macro-F1 (%)")
-    ax.set_title(f"UCI HAR federated convergence (seeds: {len(lock['seeds'])}, band = range)", loc="left")
-    ax.grid(alpha=0.3)
-    ax.legend(frameon=False, loc="lower right")
-    fig.tight_layout()
-    fig.savefig(FIG_DIR / "federated_convergence.png", dpi=200)
-    plt.close(fig)
-
-    # communication, upload / download / total in separate panels
-    with open(FED_DIR / "summary.csv", encoding="utf-8") as f:
-        summ = list(csv.DictReader(f))
-    names = [s["experiment"] for s in summ]
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4), sharey=True)
-    for ax, col, title in zip(axes, ["upload_MiB", "download_MiB", "total_MiB"],
-                              ["Upload (MiB)", "Download (MiB)", "Total (MiB)"]):
-        vals = [float(s[col if col in s else col.replace("_MiB", "_MB")]) for s in summ]
-        ax.barh(names, vals, color=[colors[n] for n in names], height=0.6)
-        for i, v in enumerate(vals):
-            ax.text(v, i, f" {v:.2f}", va="center", fontsize=9)
-        ax.set_title(title, loc="left")
-        ax.set_xlim(0, max(vals) * 1.25)
-        ax.invert_yaxis()
-        ax.grid(axis="x", alpha=0.3)
-    fig.suptitle(f"Simulated HAR payload over {lock['rounds']} rounds ({lock['clients']} clients)", x=0.01, ha="left")
-    fig.tight_layout()
-    fig.savefig(FIG_DIR / "federated_communication.png", dpi=200)
-    plt.close(fig)
-
+def write_participant_table(lock):
     # per person table for the test people, mean over seeds
     rows = []
     for exp in EXPERIMENTS:
         per = {}
         for seed in lock["seeds"]:
             p = FED_DIR / exp / f"seed{seed}" / "test_metrics.json"
-            for subj, v in json.loads(p.read_text(encoding="utf-8"))["per_participant_macro_f1"].items():
+            for subj, v in read_json(p)["per_participant_macro_f1"].items():
                 if v is not None:
                     per.setdefault(subj, []).append(v * 100)
         for subj, vs in sorted(per.items(), key=lambda kv: int(kv[0])):
             rows.append({"experiment": exp, "participant": subj,
                          "macro_f1_mean": round(float(np.mean(vs)), 2), "n_seeds": len(vs)})
     write_csv(FED_DIR / "per_participant.csv", rows)
-    print(f"Saved figures in {FIG_DIR} and per_participant.csv in {FED_DIR}")
 
 
 def main():
     p = argparse.ArgumentParser(description="federated learning on uci har (step 6)")
-    p.add_argument("--phase", choices=["lr", "final", "plot", "verify"], default="lr")
+    p.add_argument("--phase", choices=["lr", "final", "verify"], default="lr")
     p.add_argument("--lrs", type=float, nargs="+", default=[0.01, 0.03])
     p.add_argument("--lr", type=float, default=None, help="Fixed rate for a fresh final run without a search")
     p.add_argument("--seeds", type=int, nargs="+", default=list(C.SEEDS))
@@ -554,18 +502,17 @@ def main():
     p.add_argument("--local-epochs", type=int, default=1)
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--weight-decay", type=float, default=0.0)
-    p.add_argument("--out-dir", type=Path, help="Separate experiment directory (figures in its figures subfolder)")
+    p.add_argument("--out-dir", type=Path, help="Separate experiment directory")
     p.add_argument("--quick", action="store_true", help="2 rounds, seed 42, saves to results/federated_quick")
     args = p.parse_args()
 
-    global FED_DIR, FIG_DIR
+    global FED_DIR
     if args.quick:
         args.rounds, args.seeds, args.lrs = 2, [42], [0.03]
         FED_DIR = C.DEFAULT_OUT_DIR / "federated_quick"
-        FIG_DIR = C.DEFAULT_FIG_DIR / "federated_quick"
 
     if args.out_dir:
-        FED_DIR, FIG_DIR = args.out_dir, args.out_dir / "figures"
+        FED_DIR = args.out_dir
     if (min(args.rounds, args.batch_size, args.clients, args.local_epochs) < 1
             or len(set(args.seeds)) != len(args.seeds)
             or len(set(map(lr_tag, args.lrs))) != len(args.lrs)
@@ -575,9 +522,6 @@ def main():
         p.error("Expected positive counts and learning rates, distinct seeds/rates and nonnegative decay")
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    if args.phase == "plot":
-        phase_plot(args)
-        return
     raw = load_raw()
     if args.phase == "verify":
         verify_archive(raw, read_json(FED_DIR / "evaluation_lock.json"))
@@ -585,7 +529,6 @@ def main():
         phase_lr(args, raw)
         if args.quick:
             phase_final(args, raw)
-            phase_plot(args)
     else:
         phase_final(args, raw)
 

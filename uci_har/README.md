@@ -5,7 +5,7 @@ UCI HAR version of the project: participant splits, the evaluator, Rung A (small
 ## setup
 
 ```
-pip install torch numpy scikit-learn matplotlib
+pip install torch numpy scikit-learn
 python download_data.py
 ```
 
@@ -14,7 +14,7 @@ If the download fails, get the zip from the [UCI page](https://archive.ics.uci.e
 ## running it
 
 ```
-python prepare_data.py                            # checks the data, makes splits for seeds 42/43/44, data plots
+python prepare_data.py                            # checks the data and makes splits for seeds 42/43/44
 python smoke_test.py                              # quick check that loader, model and metrics work
 python train_rung_a.py --seeds 42 --check-repro   # trains seed 42 twice to make sure it's reproducible
 python train_rung_a.py --seeds 43 44
@@ -26,6 +26,28 @@ The training scripts use validation data for their metrics. The fast-track runne
 evaluates the official test participants after it locks the model artifacts and
 evaluation settings.
 
+## Generating figures separately
+
+Data preparation, training and evaluation save results without importing
+Matplotlib. Run the figure command from `uci_har/` whenever you need PNGs.
+It reads saved results without loading model checkpoints or scoring test data.
+
+```powershell
+pip install matplotlib
+python create_figures.py                          # all figures for a completed study
+python create_figures.py --only data               # after data preparation
+python create_figures.py --only rung_a --seeds 42  # after one baseline run
+python create_figures.py --only ladder_curves      # before ladder test evaluation
+python create_figures.py --only ladder fast_track compression federated
+```
+
+Only `data` reads the raw dataset. It uses the first requested seed for split
+plots. The `data` and `rung_a` groups also produce their copies in
+`figures/fast_track/`. The `ladder` group draws the confusion matrices and
+activity scores. Compression plots use the saved ladder summary for comparison.
+Use `--results-dir` and `--fig-dir` to change the input and output roots.
+For individual experiment directories use `--fast-dir` or `--fed-dir`.
+
 ## fast-track evaluation
 
 With trained artifacts from the commands above:
@@ -35,15 +57,14 @@ python run_fast_track.py
 ```
 
 Use `--baselines-dir` if you trained into a separate directory. The runner expects
-the three split manifests and normalization files, three epoch-5 checkpoints and
-histories, and three trusted random forest files produced by `train_rf.py`.
+the three split manifests and normalization files, three epoch-5 checkpoints
+and three trusted random forest files produced by `train_rf.py`.
 
-Results are written to `results/fast_track/`, with figures in
-`figures/fast_track/`. The per-seed CSV records official-test accuracy,
+Results are written to `results/fast_track/`. The per-seed CSV records official-test accuracy,
 macro-F1, inference size, and host CPU benchmarks. The detailed JSON includes
 per-activity and per-participant metrics and participant bootstrap intervals.
 The runner reuses saved official-test predictions when the configuration and
-artifact hashes match. Use a separate `--out-dir` and `--fig-dir` for a changed run.
+artifact hashes match. Use a separate `--out-dir` for a changed run.
 
 Classifier INT8 leaves both convolutions in FP32. The pruning sweep scores the
 validation participants with no recovery training. The communication estimate
@@ -193,8 +214,11 @@ For a new run choose a fresh directory. Use the same options across phases.
 ```powershell
 python federated_har.py --phase lr --out-dir results/fed_repeat
 python federated_har.py --phase final --out-dir results/fed_repeat
-python federated_har.py --phase plot --out-dir results/fed_repeat
+python create_figures.py --only federated --fed-dir results/fed_repeat --fig-dir figures/repeat
 ```
+
+The final phase writes `per_seed.csv`, `summary.csv` and `per_participant.csv`.
+The separate figure command above writes to `figures/repeat/federated/`.
 
 The search compares natural FP32 learning rates 0.01 and 0.03 by mean last-round
 validation macro-F1 over seeds 42–44. Ties favor the first supplied rate.
@@ -223,7 +247,8 @@ test scoring, so keep it separate from the main study.
 - `har_data.py` - loading, checks, splits, normalization
 - `har_metrics.py` - macro f1, per class/per person f1, bootstrap
 - `har_model.py` - Rung A and shared B/C CNN
-- `har_plots.py` - plots
+- `create_figures.py` - standalone command for rendering saved results
+- `har_plots.py` - Matplotlib chart definitions and styling
 - results go in `results/`, plots in `figures/`
 
 ## notes
