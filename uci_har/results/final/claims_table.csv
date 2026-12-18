@@ -1,0 +1,8 @@
+claim,evidence,result,uncertainty,conclusion
+wider batchnorm cnn beats rung a,"paired test macro-f1, B-A",+2.10 pp,sd 0.50 pp over 3 seeds,consistent improvement
+tuned recipe (rung c) beats rung b,"paired test macro-f1, C-B",+1.49 pp,sd 2.45 pp over 3 seeds,inconclusive (within noise)
+classifier int8 reduces storage,"measured checkpoint bytes, base vs classifier_int8","255128 -> 200598 bytes (21.4% smaller), f1 +0.03 pp",f1 sd 0.03 pp,"storage reduced, accuracy not shown to change"
+channel pruning preserves performance,"one_shot vs dense_continuation, same training budget","53.1% fewer params, 51.6% smaller, f1 +0.24 pp",f1 sd 0.89 pp,"target met, not shown to be worse"
+participant heterogeneity affects federated training,"paired test macro-f1, iid vs natural",+1.05 pp,sd 0.56 pp,consistent improvement
+int8 uploads reduce communication,"measured payload bytes, natural fp32 vs int8 uploads","upload 75.0% less, total 37.5% less, f1 -0.01 pp",f1 sd 0.02 pp,"communication reduced, accuracy not shown to change"
+federated training matches centralized,"fedavg natural vs centralized rung c (not paired, different budgets)",-3.33 pp,"fed sd 0.90, rung c sd 2.10",federated is lower; part of the gap is the smaller training budget

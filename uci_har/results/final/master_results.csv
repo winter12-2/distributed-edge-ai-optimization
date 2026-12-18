@@ -1,0 +1,12 @@
+stage,method,test_macro_f1,test_macro_f1_sd,params,bytes,latency_median_ms,peak_ram_mib,upload_mb,download_mb,total_mb,gap_to_rung_c
+centralized,rung A,89.17,0.77,4102.0,19325.0,0.1203,205.28333333333333,,,,
+centralized,rung B,91.27,0.69,61414.0,255128.0,0.2963,207.61,,,,
+centralized,rung C,92.75,2.1,61414.0,255128.0,0.2914166666666666,207.94666666666663,,,,
+centralized,random forest,88.36,2.77,,4814637.666666667,,,,,,
+compression,base,92.75,2.1,61414.0,255128.0,0.6851333333333334,208.46666666666667,,,,
+compression,classifier_int8,92.79,2.07,61414.0,200598.0,0.6531,213.34,,,,
+compression,dense_continuation,92.33,2.37,61414.0,255128.0,0.4145833333333333,208.1733333333333,,,,
+compression,one_shot,92.57,2.2,28786.0,123608.0,0.39585,207.94,,,,
+federated,fedavg natural,89.42,0.9,,,,,120.239,120.239,240.479,-3.33
+federated,fedavg iid,90.46,0.62,,,,,120.239,120.239,240.479,-2.29
+federated,fedavg int8,89.41,0.91,,,,,30.108,120.239,150.347,-3.34
