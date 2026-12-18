@@ -1,0 +1,34 @@
+{
+  "experiment": "natural",
+  "seed": 44,
+  "lr": 0.03,
+  "rounds": 30,
+  "clients": 17,
+  "local_epochs": 1,
+  "batch_size": 64,
+  "momentum": 0.9,
+  "weight_decay": 0.0,
+  "upload": "FP32",
+  "download": "FP32",
+  "aggregation": "sample-weighted FedAvg",
+  "batchnorm_policy": "running stats sample-weighted, num_batches_tracked = max",
+  "initialization": "from scratch (torch.manual_seed(seed))",
+  "model": "WideCNN (Rung B/C architecture)",
+  "params": {
+    "total_params": 61414,
+    "classifier_params": 18438,
+    "classifier_share": 0.30022470446478,
+    "per_layer_params": {
+      "features.0": 1472,
+      "features.1": 64,
+      "features.4": 10304,
+      "features.5": 128,
+      "features.8": 30816,
+      "features.9": 192,
+      "classifier": 18438
+    }
+  },
+  "manifest_sha256": "ae831aa1f943a3e30a3322cf11d9664d02c1e03db3c72471399eaf63a89952da",
+  "upload_bytes_per_client_round": 247216,
+  "download_bytes_per_client_round": 247216
+}

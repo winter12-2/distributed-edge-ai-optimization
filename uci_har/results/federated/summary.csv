@@ -1,0 +1,4 @@
+experiment,lr,n_seeds,test_macro_f1_mean,test_macro_f1_sd,test_accuracy_mean,participant_f1_median_mean,participant_f1_min_mean,upload_MB,download_MB,total_MB,paired_diff_vs_natural_mean,paired_diff_vs_natural_sd
+natural,0.01,3,89.42,0.9,89.28,94.42,59.84,120.239,120.239,240.479,,
+iid,0.01,3,90.46,0.62,90.44,95.88,60.45,120.239,120.239,240.479,1.05,0.56
+int8,0.01,3,89.41,0.91,89.27,94.42,59.84,30.108,120.239,150.347,-0.01,0.02

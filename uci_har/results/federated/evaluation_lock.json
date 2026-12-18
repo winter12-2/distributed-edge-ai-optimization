@@ -1,0 +1,19 @@
+{
+  "locked_lr": 0.01,
+  "experiments": [
+    "natural",
+    "iid",
+    "int8"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "rounds": 30,
+  "clients": 17,
+  "local_epochs": 1,
+  "batch_size": 64,
+  "weight_decay": 0.0,
+  "locked_at": "2026-12-17 20:50:01"
+}

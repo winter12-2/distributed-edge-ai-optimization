@@ -1,0 +1,79 @@
+{
+  "n_windows": 1383,
+  "macro_f1": 0.9401558136897474,
+  "accuracy": 0.9334779464931309,
+  "per_class_f1": {
+    "WALKING": 0.985981308411215,
+    "WALKING_UPSTAIRS": 0.9895287958115183,
+    "WALKING_DOWNSTAIRS": 0.9916897506925207,
+    "SITTING": 0.8457350272232305,
+    "STANDING": 0.828,
+    "LAYING": 1.0
+  },
+  "confusion_matrix": [
+    [
+      211,
+      2,
+      2,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      189,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      179,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      233,
+      20,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      65,
+      207,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      272
+    ]
+  ],
+  "class_order": [
+    "WALKING",
+    "WALKING_UPSTAIRS",
+    "WALKING_DOWNSTAIRS",
+    "SITTING",
+    "STANDING",
+    "LAYING"
+  ],
+  "per_participant_macro_f1": {
+    "5": 0.8043309726777469,
+    "8": 0.923779015324568,
+    "21": 0.9748557708340281,
+    "26": 0.9956071903358188
+  },
+  "participant_macro_f1_median": 0.949317393079298,
+  "participant_macro_f1_min": 0.8043309726777469
+}

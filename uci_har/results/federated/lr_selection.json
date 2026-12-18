@@ -1,0 +1,14 @@
+{
+  "rule": "highest mean val macro-F1 at the last round, natural fp32",
+  "mean_val_macro_f1": {
+    "0.01": 0.9101805201718037,
+    "0.03": 0.8986679342797247
+  },
+  "selected_lr": 0.01,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "rounds": 30
+}
