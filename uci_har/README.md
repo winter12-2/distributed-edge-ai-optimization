@@ -172,6 +172,51 @@ host-dependent.
   and all 20 epochs. [Figures](figures/compression/) highlight epochs 2, 10
   and 20 and compare test macro-F1 against storage and peak RAM.
 
+## Federated reproducibility
+
+From `uci_har/`, audit the published 30-round results with the prepared dataset
+and original manifests. This command is read-only for the experiment outputs.
+
+```powershell
+python federated_har.py --phase verify
+python -m unittest discover -s tests -v
+```
+
+The published lock predates checkpoint hashes. Verification checks the saved
+configurations, participant and label order, round histories, payload totals,
+metrics and participant bootstrap intervals against the prediction CSVs. It
+cannot authenticate the original weights. The runner refuses to replace that
+lock. Preserve the published files together.
+
+For a new run choose a fresh directory. Use the same options across phases.
+
+```powershell
+python federated_har.py --phase lr --out-dir results/fed_repeat
+python federated_har.py --phase final --out-dir results/fed_repeat
+python federated_har.py --phase plot --out-dir results/fed_repeat
+```
+
+The search compares natural FP32 learning rates 0.01 and 0.03 by mean last-round
+validation macro-F1 over seeds 42–44. Ties favor the first supplied rate.
+The final phase checks the selected trials, reuses their weights and trains
+IID FP32 and natural INT8 from the same seeded initialization. Each round
+assumes all 17 clients participate. Local SGD resets momentum state at each
+client call. FedAvg weights floating deltas, including BatchNorm running
+statistics, by sample count and takes the maximum batch counter.
+
+Uploads include a four-byte scale per quantized floating tensor. Integer
+buffers keep their original width. Downloads remain FP32. New CSVs label
+simulated payloads in MiB (2²⁰ bytes). The published `_MB` columns also use
+this divisor. The final table generator accepts either spelling.
+
+The versioned lock binds settings, normalized split data, configurations and
+checkpoint hashes before test inference. Repeating the final command checks
+the saved files and reuses matching predictions. Keep the local `model.pt`
+files and original environment for this replay. If validation fails, restore
+the matching files or start in another directory. Avoid removing a lock to
+force reuse. The optional `--quick` run uses two rounds and seed 42, including
+test scoring, so keep it separate from the main study.
+
 ## files
 
 - `har_config.py` - seeds, class order, paths
