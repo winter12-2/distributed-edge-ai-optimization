@@ -40,3 +40,26 @@ experiment snapshots. Generated reports and checkpoints stay local.
 
 See the [experiment notes](docs/experiments.md) for individual recipes,
 federated settings, historical outcomes, and the follow-up workflow.
+
+## Citation
+
+If you use this software in your research, please cite it using
+[CITATION.cff](CITATION.cff) and include the commit you used so others can
+reproduce your experiments. Please also cite the datasets you used.
+
+## Dataset attribution
+
+- **[MNIST](http://yann.lecun.com/exdb/mnist/)** — Yann LeCun, Corinna Cortes,
+  and Christopher J. C. Burges. *The MNIST Database of Handwritten Digits*.
+- **[CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html)** — Alex Krizhevsky,
+  Vinod Nair, and Geoffrey Hinton. The dataset creators recommend citing
+  Alex Krizhevsky's [*Learning Multiple Layers of Features from Tiny Images*](https://www.cs.toronto.edu/~kriz/learning-features-2009-TR.pdf) (2009).
+- **[UCI HAR](https://doi.org/10.24432/C54S4K)** — Jorge Reyes-Ortiz, Davide
+  Anguita, Alessandro Ghio, Luca Oneto, and Xavier Parra (2013).
+  *Human Activity Recognition Using Smartphones*. UCI Machine Learning
+  Repository. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## License
+
+The project's original code is available under the [MIT License](LICENSE).
+The datasets remain subject to their respective terms.

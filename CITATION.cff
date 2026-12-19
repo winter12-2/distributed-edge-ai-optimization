@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it using the metadata below."
+type: software
+title: "Distributed Edge AI Optimization"
+authors:
+  - given-names: Atif
+    family-names: Tausif
+  - given-names: Sri Suvetha Meenaa
+    family-names: Subramanian
+repository-code: "https://github.com/winter12-2/distributed-edge-ai-optimization"
+license: MIT
